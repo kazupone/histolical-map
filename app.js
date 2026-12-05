@@ -253,7 +253,18 @@
     "TK_Wei": "#2563eb",       // 三国志・魏（青）
     "TK_Wu": "#ea580c",        // 三国志・呉（赤橙）
     "TK_Shu": "#16a34a",       // 三国志・蜀漢（緑）
-    "TK_Jin": "#7c3aed"        // 西晋（紫）
+    "TK_Jin": "#7c3aed",       // 西晋（紫）
+    // 中世中国（南北朝・隋・唐・五代十国・宋遼西夏金・元）
+    "Med_North": "#2563eb",     // 北朝・五代（鮮やか青）
+    "Med_EastNorth": "#0891b2", // 東魏・北斉（シアン）
+    "Med_South": "#16a34a",     // 東晋・南朝（エメラルド緑）
+    "Med_Sui": "#ca8a04",       // 隋（黄金）
+    "Med_Tang": "#dc2626",      // 唐（朱紅）
+    "Med_Liao": "#7c3aed",      // 遼（契丹・紫）
+    "Med_Song": "#0284c7",      // 宋・南唐（青磁ブルー）
+    "Med_Xia": "#d97706",       // 西夏（琥珀オレンジ）
+    "Med_Jin": "#b45309",       // 金王朝（ブロンズ金）
+    "Med_Dali": "#65a30d"       // 南詔・大理（オリーブ緑）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -909,6 +920,28 @@
         lowRaw === "jin dynasty" ||
         lowRaw === "han zhao"
       ) {
+        return false;
+      }
+    }
+    // 独自高精細中世中国（AD320〜1360）を表示する年代は、下の元データ側の中世中国勢力を隠して二重かぶりを完全防止！
+    if (year >= 320 && year <= 1360) {
+      const medChinaTokens = [
+        "jin", "eastern jin", "western jin", "northern wei", "eastern wei", "western wei",
+        "northern qi", "northern zhou", "liu song", "southern qi", "liang", "chen",
+        "sixteen kingdoms", "former qin", "later qin", "later zhao", "former yan", "later yan", "southern yan", "northern yan", "xia", "western xia", "xi xia", "tangut",
+        "sui", "tang", "tibet", "tibetan", "tubo", "nanzhao", "dali",
+        "liao", "khitan", "song", "northern song", "southern song",
+        "later liang", "later tang", "later jin", "later han", "later zhou",
+        "southern tang", "wuyue", "southern han", "northern han", "former shu", "later shu", "min", "chu", "jingnan",
+        "yuan", "great yuan", "china"
+      ];
+      for (const tok of medChinaTokens) {
+        if (lowRaw === tok || lowRaw === `${tok} empire` || lowRaw === `${tok} dynasty` || lowRaw === `${tok} kingdom`) {
+          return false;
+        }
+      }
+      // 1240〜1360年は独自ポリゴンでモンゴル華北・元朝を描くため、元データのYuan/Mongol重複を除外（西方のイルハン・キプチャク・チャガタイは残す）
+      if (year >= 1240 && (lowRaw.includes("yuan") || lowRaw === "mongol empire" || lowRaw === "mongols" || lowRaw === "khanate of the great khan")) {
         return false;
       }
     }
