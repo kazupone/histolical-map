@@ -927,14 +927,14 @@
     // 独自高精細中世中国（AD320〜1360）を表示する年代は、下の元データ側の中世中国勢力を隠して二重かぶりを完全防止！
     if (year >= 320 && year <= 1360) {
       const medChinaTokens = [
-        "jin", "eastern jin", "western jin", "northern wei", "eastern wei", "western wei",
-        "northern qi", "northern zhou", "liu song", "southern qi", "liang", "chen",
-        "sixteen kingdoms", "former qin", "later qin", "later zhao", "former yan", "later yan", "southern yan", "northern yan", "xia", "western xia", "xi xia", "tangut",
-        "sui", "tang", "tibet", "tibetan", "tubo", "nanzhao", "dali",
-        "liao", "khitan", "song", "northern song", "southern song",
+        "jin", "eastern jin", "western jin", "northern wei", "eastern wei", "western wei", "toba wei",
+        "northern qi", "northern zhou", "liu song", "southern qi", "liang", "northern liang", "chen",
+        "sixteen kingdoms", "former qin", "later qin", "later zhao", "former yan", "later yan", "southern yan", "northern yan", "xia", "western xia", "xi xia", "xixia", "tangut",
+        "sui", "tang", "tibet", "tibetan", "tubo", "tufan", "nanzhao", "dali",
+        "liao", "khitan", "khitans", "song", "northern song", "southern song",
         "later liang", "later tang", "later jin", "later han", "later zhou",
         "southern tang", "wuyue", "southern han", "northern han", "former shu", "later shu", "min", "chu", "jingnan",
-        "yuan", "great yuan", "china"
+        "yuan", "great yuan", "great khanate", "china"
       ];
       for (const tok of medChinaTokens) {
         if (lowRaw === tok || lowRaw === `${tok} empire` || lowRaw === `${tok} dynasty` || lowRaw === `${tok} kingdom`) {
@@ -942,22 +942,23 @@
         }
       }
       // 1240〜1360年は独自ポリゴンでモンゴル華北・元朝を描くため、元データのYuan/Mongol重複を除外（西方のイルハン・キプチャク・チャガタイは残す）
-      if (year >= 1240 && (lowRaw.includes("yuan") || lowRaw === "mongol empire" || lowRaw === "mongols" || lowRaw === "khanate of the great khan")) {
+      if (year >= 1240 && (lowRaw.includes("yuan") || lowRaw === "mongol empire" || lowRaw === "mongols" || lowRaw === "great khanate" || lowRaw === "khanate of the great khan")) {
         return false;
       }
     }
-    // 独自高精細・近世近代中国（1370〜1885：明→明清交代→清最大版図→1886 CShapes完全接続）を表示する年代は、下の元データ重複を除外！
+    // 独自高精細・近世近代中国（1370〜1885：明→明清交代→清最大版図→1886 CShapes完全接続）を表示する年代は、下の元データ重複を100%除外！
     if (year >= 1370 && year <= 1885) {
       if (
-        lowRaw === "ming" || lowRaw === "ming empire" || lowRaw === "ming dynasty" ||
+        lowRaw === "ming" || lowRaw === "ming empire" || lowRaw === "ming dynasty" || lowRaw === "ming chinese empire" ||
         lowRaw === "qing" || lowRaw === "qing empire" || lowRaw === "qing dynasty" ||
-        lowRaw === "china" || lowRaw === "manchu" || lowRaw === "later jin" ||
-        lowRaw === "northern yuan" || lowRaw === "oirat" || lowRaw === "oirats" ||
+        lowRaw === "manchu" || lowRaw === "manchu empire" || lowRaw === "post-ming warlords" ||
+        lowRaw === "china" || lowRaw === "later jin" || lowRaw === "great khanate" ||
+        lowRaw === "northern yuan" || lowRaw === "oirat" || lowRaw === "oirats" || lowRaw === "oirat confederation" ||
         lowRaw === "dzungar" || lowRaw === "dzungar khanate" || lowRaw === "zungar" ||
         lowRaw === "khalkha" || lowRaw === "mongolia" || lowRaw === "mongols" ||
         lowRaw === "tungning" || lowRaw === "kingdom of tungning" || lowRaw === "southern ming" ||
-        (year >= 1720 && (lowRaw === "tibet" || lowRaw === "tibetan")) ||
-        (year >= 1660 && lowRaw === "taiwan")
+        (year >= 1720 && (lowRaw === "tibet" || lowRaw === "tibetan" || lowRaw === "tibetan empire")) ||
+        (year >= 1660 && (lowRaw === "taiwan" || lowRaw === "dutch formosa" || lowRaw === "middag kingdom"))
       ) {
         return false;
       }
