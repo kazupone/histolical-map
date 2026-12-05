@@ -35,6 +35,14 @@ window.YEARLY_NAME_RULES = [
     ]
   },
   {
+    match: ["Jin", "Jin Dynasty", "Western Jin", "Eastern Jin"],
+    ranges: [
+      { from: 265,  to: 316,  jp: "西晋（都：洛陽）", desc: "司馬炎が魏から禅譲を受けて建国し、280年に呉を滅ぼして三国時代を統一した王朝。" },
+      { from: 317,  to: 420,  jp: "東晋（都：建康）", desc: "永嘉の乱で華北を追われた司馬睿が江南の建康（南京）で再興した王朝。" },
+      { from: 1115, to: 1234, jp: "金王朝（女真族）", desc: "完顔阿骨打が建国した女真族の王朝。遼と北宋を滅ぼし華北を支配した。" }
+    ]
+  },
+  {
     match: ["China", "Ming", "Ming Empire", "Ming Dynasty", "Qing", "Qing Empire", "Qing Dynasty", "Republic of China", "People's Republic of China"],
     ranges: [
       { from: 1368, to: 1643, jp: "明帝国", desc: "漢民族による統一王朝。紫禁城・万里の長城の改修や鄭和の大航海で知られる。" },
