@@ -383,22 +383,107 @@
     (a, b) => b[0].length - a[0].length
   );
 
-  // 強化版・日本語化エンジン
+  // アクセント記号を除去して比較しやすくする（例: Đại Việt -> Dai Viet, Aragón -> Aragon）
+  function stripDiacritics(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .replace(/ʻ/g, "")
+      .trim();
+  }
+
+  // 普通名詞のみ（固有名詞がない）の勢力・一般説明ラベルを除外するフィルタ
+  const GENERIC_NON_PROPER_PATTERNS = [
+    /hunter[- ]?gatherers?/i,
+    /\bhunters?\b/i,
+    /\bgatherers?\b/i,
+    /\bforaging\b/i,
+    /\bfarmers?\b/i,
+    /\bpastoralists?\b/i,
+    /\bherders?\b/i,
+    /\bnomads?\b/i,
+    /\bfish(ing|ers?)\b/i,
+    /\bfichers?\b/i,
+    /\bshellfish\b/i,
+    /\bchiefdoms?\b/i,
+    /\bpottery culture\b/i,
+    /\bburials? culture\b/i,
+    /\bcultures?\b$/i,
+    /\bhindu (kingdoms|states)\b/i,
+    /\bislamic city-states\b/i,
+    /\bcentral asian khanates\b/i,
+    /\baboriginal tribes\b/i,
+    /\bunclaimed\b/i,
+    /\buninhabited\b/i,
+    /\bno state\b/i,
+    /\bunknown\b/i
+  ];
+
+  function isGenericNonProperName(rawName, precision) {
+    if (!rawName) return true;
+    const clean = stripDiacritics(rawName);
+    if (!clean) return true;
+    // 辞書に明示登録されている有名な固有名詞（例: Greek city-states, Maya city-states）は必ず残す
+    const lower = clean.toLowerCase();
+    for (const [k] of sortedDictEntries) {
+      if (stripDiacritics(k).toLowerCase() === lower) return false;
+    }
+    // 普通名詞・一般分類パターンに一致するものは地図から除外
+    for (const re of GENERIC_NON_PROPER_PATTERNS) {
+      if (re.test(clean)) return true;
+    }
+    // 単体の普通名詞だけのもの
+    if (/^(tribes?|peoples?|kingdoms?|states?|empires?|city-states?|khanates?)$/i.test(clean)) {
+      return true;
+    }
+    return false;
+  }
+
+  // 強化版・日本語化エンジン（アクセント正規化・植民地括弧・複数形s・接頭辞/接尾辞対応）
   function lookupJapanese(rawName) {
     if (!rawName) return null;
-    const clean = rawName.trim();
+    let clean = stripDiacritics(rawName);
     const dict = window.POLITY_JP_DICT;
 
-    // 1. 完全一致
-    if (dict[clean]) return normalizeDictEntry(dict[clean]);
+    // 末尾の (FR) (UK) (Portugal) (Spain) (NL) などの植民地表記を処理
+    let colonialPrefix = "";
+    const colMatch = clean.match(/\s*\((FR|France|UK|GB|Britain|Portugal|PT|Spain|ES|NL|Netherlands|DE|Germany|IT|Italy|US|USA|BE|Belgium)\)\s*$/i);
+    if (colMatch) {
+      const code = colMatch[1].toLowerCase();
+      if (code === "fr" || code === "france") colonialPrefix = "フランス領";
+      else if (code === "uk" || code === "gb" || code === "britain") colonialPrefix = "イギリス領";
+      else if (code === "pt" || code === "portugal") colonialPrefix = "ポルトガル領";
+      else if (code === "es" || code === "spain") colonialPrefix = "スペイン領";
+      else if (code === "nl" || code === "netherlands") colonialPrefix = "オランダ領";
+      else if (code === "de" || code === "germany") colonialPrefix = "ドイツ領";
+      else if (code === "it" || code === "italy") colonialPrefix = "イタリア領";
+      else if (code === "us" || code === "usa") colonialPrefix = "アメリカ領";
+      else if (code === "be" || code === "belgium") colonialPrefix = "ベルギー領";
+      clean = clean.replace(colMatch[0], "").trim();
+    }
+
+    const withCol = (res) => {
+      if (!res) return null;
+      if (!colonialPrefix || res.jp.startsWith(colonialPrefix)) return res;
+      return { jp: `${colonialPrefix}${res.jp}`, desc: res.desc };
+    };
+
+    // 1. 完全一致（アクセント無視・末尾の複数形sも吸収）
+    if (dict[clean]) return withCol(normalizeDictEntry(dict[clean]));
     const lower = clean.toLowerCase();
+    const singularLower = lower.endsWith("s") && lower.length > 4 ? lower.slice(0, -1) : null;
     for (const [k, v] of sortedDictEntries) {
-      if (k.toLowerCase() === lower) return normalizeDictEntry(v);
+      const kl = stripDiacritics(k).toLowerCase();
+      if (kl === lower || (singularLower && kl === singularLower)) {
+        return withCol(normalizeDictEntry(v));
+      }
     }
 
     // 2. 接頭辞・接尾辞パターンによる自動日本語化
     let work = clean;
-    let jpPrefix = "";
+    let jpPrefix = colonialPrefix;
     let jpSuffix = "";
 
     const prefixRules = [
@@ -466,7 +551,7 @@
 
     const workLower = work.toLowerCase();
     for (const [k, v] of sortedDictEntries) {
-      if (k.toLowerCase() === workLower) {
+      if (stripDiacritics(k).toLowerCase() === workLower) {
         const base = normalizeDictEntry(v);
         const finalSuffix = jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
         return { jp: `${jpPrefix}${base.jp}${finalSuffix}`, desc: base.desc };
@@ -475,7 +560,8 @@
 
     // 3. 部分一致（4文字以上のキー）
     for (const [k, v] of sortedDictEntries) {
-      if (k.length >= 4 && lower.includes(k.toLowerCase())) {
+      const kl = stripDiacritics(k).toLowerCase();
+      if (kl.length >= 4 && lower.includes(kl)) {
         const base = normalizeDictEntry(v);
         if (jpPrefix || jpSuffix) {
           const finalSuffix = jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
@@ -769,18 +855,19 @@
     const polityMap = new Map();
 
     geoJsonLayer = L.geoJSON(geojson, {
+      filter: (feature) => {
+        const p = feature.properties || {};
+        const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
+        // 空欄や普通名詞（遊牧民・狩猟採集民など固有名詞なし）は地図に表示しない！
+        if (!rawName || isGenericNonProperName(rawName, p.BORDERPRECISION)) {
+          return false;
+        }
+        return true;
+      },
       style: (feature) => getFeatureStyle(feature),
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
         const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
-
-        if (!rawName) {
-          layer.bindTooltip(
-            `統一勢力なし / 記録不明エリア<span class="tooltip-sub">この時代の歴史データ上、特定の国・部族名が未登録の地域</span>`,
-            { sticky: true, className: "polity-tooltip" }
-          );
-          return;
-        }
 
         const rawSubject = (p.SUBJECTO || "").trim();
         const partOf = (p.PARTOF || "").trim();
@@ -802,14 +889,15 @@
         const subLine = resolved.jpName && resolved.jpName !== rawName
           ? `<span class="tooltip-sub">${rawName}</span>`
           : "";
-        const typeLabel = precision <= 1 ? "部族・民族圏" : "国家・勢力";
+        const typeLabel = precision <= 1 ? "民族・部族圏" : "国家・勢力";
         const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
         layer.bindTooltip(
           `${displayName}${subLine}<span class="tooltip-sub">${typeLabel}${subjText}</span>`,
           { sticky: true, className: "polity-tooltip" }
         );
 
-        const key = `${displayName}||${rawName}||${subject}`;
+        // 同じ日本語名になった同一国は1つに完全統合（二重表示を根絶！）
+        const key = displayName;
         if (!polityMap.has(key)) {
           polityMap.set(key, {
             key,
