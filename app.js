@@ -1642,6 +1642,22 @@
 
   politySearch.addEventListener("input", renderPolityList);
 
+  // 出典・参考文献・ライセンスモーダル
+  const creditsBtn = document.getElementById("credits-btn");
+  const creditsModal = document.getElementById("credits-modal");
+  const creditsClose = document.getElementById("credits-close");
+  const creditsBackdrop = document.getElementById("credits-backdrop");
+  const openCredits = () => { if (creditsModal) creditsModal.classList.remove("hidden"); };
+  const closeCredits = () => { if (creditsModal) creditsModal.classList.add("hidden"); };
+  if (creditsBtn) creditsBtn.addEventListener("click", openCredits);
+  if (creditsClose) creditsClose.addEventListener("click", closeCredits);
+  if (creditsBackdrop) creditsBackdrop.addEventListener("click", closeCredits);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && creditsModal && !creditsModal.classList.contains("hidden")) {
+      closeCredits();
+    }
+  });
+
   // 初期化
   initWorldProvincesLayer();
   initSnapshotButtons();

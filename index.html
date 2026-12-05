@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="紀元前3000年から2026年まで、世界の国家・帝国・王朝の領土変遷を本物の地図上で追えるインタラクティブ世界史マップ（CHRONO ATLAS）。" />
+  <meta property="og:title" content="CHRONO ATLAS — 紀元前3000年〜2026年 動く世界史マップ" />
+  <meta property="og:description" content="古代文明・戦国七雄・三国志・ローマ帝国・唐・オスマン帝国・大戦・現代まで、学術地図とETH CShapes 2.0で領土変遷を可視化。" />
+  <meta property="og:type" content="website" />
   <title>CHRONO ATLAS — 文明の始まり〜2026年 精密世界史マップ</title>
   <!-- Leaflet 本格地図エンジン -->
   <link
@@ -10,7 +14,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="styles.css?v=79" />
+  <link rel="stylesheet" href="styles.css?v=93" />
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +52,10 @@
           <span>領土濃さ</span>
           <input id="opacity-slider" type="range" min="15" max="85" value="52" />
         </label>
+
+        <button id="credits-btn" class="credits-btn" type="button" title="出典・参考文献・ライセンスを表示">
+          ⓘ 出典・参考文献
+        </button>
       </div>
     </header>
 
@@ -150,6 +158,69 @@
     </footer>
   </div>
 
+  <!-- 出典・参考文献・ライセンスモーダル -->
+  <div id="credits-modal" class="credits-modal hidden" role="dialog" aria-modal="true" aria-labelledby="credits-modal-title">
+    <div class="credits-backdrop" id="credits-backdrop"></div>
+    <div class="credits-dialog">
+      <div class="credits-header">
+        <div>
+          <h2 id="credits-modal-title">ⓘ 出典・参考文献・ライセンス</h2>
+          <p class="credits-subtitle">CHRONO ATLAS — 歴史GISデータ・学術文献・オープンソース表記</p>
+        </div>
+        <button id="credits-close" class="credits-close" type="button" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="credits-body">
+        <section class="credits-section">
+          <h3>🗺️ 地図データ・オープンソースライセンス</h3>
+          <ul>
+            <li>
+              <strong>historical-basemaps</strong>（BC3000〜1885年 ベースマップ）：André Ourednik 氏によるオープン歴史地図データ。ライセンス：<a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener noreferrer">GNU GPLv3（GitHub）</a>。
+            </li>
+            <li>
+              <strong>CShapes 2.0</strong>（1886〜2019年・1年刻み精密国境）：ETH Zurich International Conflict Research (ICR). Guy Schvitz, Luc Girardin, Sebastian Rüegger, Nils B. Weidmann, Lars-Erik Cederman &amp; Kristian Skrede Gleditsch (2022), <em>"Mapping the International System, 1886–2019: The CShapes 2.0 Dataset"</em>, <em>Journal of Conflict Resolution</em>, 66(1), 144–161. <a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener noreferrer">ETH Zurich ICR</a>
+            </li>
+            <li>
+              <strong>Natural Earth</strong>（1:10m Admin-1 行政境界・高精細海岸線クリッピング）：<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth（Public Domain）</a>
+            </li>
+            <li>
+              <strong>地図エンジン・背景タイル</strong>：<a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a>（BSD-2-Clause）、Esri World Physical / World Imagery、CARTO Basemaps、OpenStreetMap contributors。
+            </li>
+            <li>
+              <strong>本アプリのソースコード</strong>：GPLv3 に準拠し <a href="https://github.com/kazupone/histolical-map" target="_blank" rel="noopener noreferrer">GitHub（kazupone/histolical-map）</a> にて公開しています。
+            </li>
+          </ul>
+        </section>
+
+        <section class="credits-section">
+          <h3>📜 中国史の参考文献（古代・中世・近世・近代）</h3>
+          <ul>
+            <li><strong>譚其驤（主編）『中国歴史地図集』第1〜8冊</strong>（中国地図出版社、1982〜1988年）— 殷・西周・春秋戦国・秦漢・三国西晋・南北朝・隋唐・五代十国・宋遼西夏金・元・明・清（最大版図および中露国境条約変遷）の標準学術基準。</li>
+            <li><strong>China Historical Geographic Information System (CHGIS)</strong> — Harvard University &amp; Fudan University（<a href="https://chgis.fas.harvard.edu/" target="_blank" rel="noopener noreferrer">chgis.fas.harvard.edu</a>）。</li>
+            <li><strong>一次史料・正史・条約</strong>：『史記』『漢書』地理志、『三国志』『魏書』『隋書』『旧唐書』『新唐書』『資治通鑑』『宋史』『遼史』『金史』『元史』『明史』『清史稿』、ネルチンスク条約（1689）・アイグン条約（1858）・北京条約（1860）・タルバガタイ条約（1864）・イリ条約（1881）。</li>
+          </ul>
+        </section>
+
+        <section class="credits-section">
+          <h3>🏛️ 欧州・北アフリカ・中東の参考文献（古代〜近代）</h3>
+          <ul>
+            <li><strong>Richard J. A. Talbert (ed.), <em>Barrington Atlas of the Greek and Roman World</em></strong>（Princeton University Press, 2000）— アケメネス朝・アレクサンドロス帝国・ヘレニズム三国・ローマ帝国（トラヤヌス帝117年最大版図）・東西ローマ。</li>
+            <li><strong>William C. Brice &amp; Hugh Kennedy (eds.), <em>An Historical Atlas of Islam</em></strong>（Brill, 2002）— ウマイヤ朝・後ウマイヤ朝・アッバース朝・ファーティマ朝・セルジューク朝・アイユーブ朝・マムルーク朝。</li>
+            <li><strong>Colin McEvedy, <em>The New Penguin Atlas of Ancient / Medieval History</em></strong>（Penguin Books）— フランク帝国（カール大帝814年）・ビザンツ帝国（ユスティニアヌス大帝555年 / バシレイオス2世1025年）。</li>
+            <li><strong>Geoffrey Parker (ed.), <em>The Times Complete History of the World</em></strong>（HarperCollins）＆ <strong>Euratlas Periodis Web</strong>（<a href="https://www.euratlas.net/" target="_blank" rel="noopener noreferrer">euratlas.net</a>）— オスマン帝国・サファヴィー朝・ナポレオン帝国・ウィーン会議・ベルリン会議。</li>
+          </ul>
+        </section>
+
+        <section class="credits-section credits-disclaimer">
+          <h3>⚠️ ご利用上の注意・免責事項</h3>
+          <p>
+            本アプリは学術地図・歴史文献・公開GISデータをもとに制作した教育・学習向けの可視化ツールです。特に近代以前の国境線や支配領域は学説・史料解釈によって幅があるため、歴史的な勢力圏の目安としてお楽しみください。
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""
@@ -160,6 +231,6 @@
   <script src="puppets-data.js?v=87"></script>
   <script src="provinces-data.js?v=79"></script>
   <script src="cshapes-data.js?v=79"></script>
-  <script src="app.js?v=88"></script>
+  <script src="app.js?v=93"></script>
 </body>
 </html>
