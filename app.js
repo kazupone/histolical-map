@@ -652,6 +652,15 @@
       return year <= 1922 ? "Ottoman Empire" : "Turkey";
     }
     if (lower.includes("persia") || lower.includes("iran") || lower.includes("qajar") || lower.includes("safavid")) return "Iran";
+    if (lower.includes("frank") || lower.includes("caroling") || lower === "neustria" || lower === "austrasia" || lower === "vasconia") return "France";
+    if (lower.includes("byzant") || lower.includes("eastern roman")) return "Byzantine Empire";
+    if (lower.includes("roman") && !lower.includes("holy roman")) return "Roman Empire";
+    if (lower.includes("umayyad") || lower.includes("cordoba") || lower.includes("al-andalus")) return "WE_Umayyad";
+    if (lower.includes("abbasid")) return "WE_Abbasid";
+    if (lower.includes("seljuk")) return "WE_Seljuk";
+    if (lower.includes("bulgar")) return "Bulgaria";
+    if (lower.includes("hungar") || lower.includes("magyar")) return "Hungary";
+    if (lower.includes("poland") || lower.includes("polish")) return "Poland";
     if (lower === "siam" || lower === "thailand") return "Thailand";
     if (lower.includes("ethiopia") || lower.includes("abyssinia")) return "Ethiopia";
     if (lower === "rumania" || lower === "romania") return "Romania";
@@ -835,7 +844,9 @@
     throw lastErr || new Error("地図データの取得に失敗しました");
   }
 
-  // ポリゴンスタイル
+  // ポリゴンスタイル（同じ国・支配勢力に属する全ポリゴンで色・不透明度・枠線を100%統一）
+  let currentGroupMaxPrecision = new Map();
+
   function getFeatureStyle(feature) {
     const p = feature.properties || {};
     const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
@@ -851,14 +862,15 @@
 
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), currentYear);
     const colorKey = resolved.effectiveSubject || rawName;
-    const precision = Number(p.BORDERPRECISION || 1);
+    const rawPrecision = Number(p.BORDERPRECISION || 1);
+    const precision = currentGroupMaxPrecision.get(colorKey) || rawPrecision;
     const isTribal = precision <= 1;
 
     return {
       fillColor: getAssignedColor(colorKey),
-      fillOpacity: isTribal ? fillOpacity * 0.78 : fillOpacity,
-      color: isTribal ? "rgba(255, 255, 255, 0.48)" : "rgba(255, 245, 215, 0.78)",
-      weight: isTribal ? 1.0 : 1.4,
+      fillOpacity: isTribal ? fillOpacity * 0.82 : fillOpacity,
+      color: isTribal ? "rgba(255, 255, 255, 0.42)" : "rgba(255, 245, 215, 0.72)",
+      weight: isTribal ? 0.9 : 1.3,
       dashArray: isTribal ? "4 4" : null
     };
   }
@@ -981,11 +993,11 @@
     if (year >= -300 && year <= -30 && (lowRaw.includes("ptolema") || lowRaw.includes("seleuc") || lowRaw.includes("antigon") || lowRaw === "macedonia" || lowRaw === "egypt")) return false;
     if (year >= -240 && year <= 640 && (lowRaw.includes("parthia") || lowRaw.includes("sasan") || lowRaw.includes("sassan"))) return false;
     if (year >= 10 && year <= 560 && (lowRaw.includes("roman") || lowRaw.includes("byzant"))) return false;
-    if (year >= 670 && year <= 1030 && (lowRaw.includes("umayyad") || lowRaw.includes("abbasid") || lowRaw.includes("caliphate") || lowRaw.includes("cordoba") || lowRaw.includes("al-andalus"))) return false;
-    if (year >= 770 && year <= 840 && (lowRaw.includes("frank") || lowRaw.includes("caroling"))) return false;
+    if (year >= 670 && year <= 1030 && (lowRaw.includes("umayyad") || lowRaw.includes("abbasid") || lowRaw.includes("caliphate") || lowRaw.includes("cordoba") || lowRaw.includes("al-andalus") || (year <= 750 && lowRaw.includes("sasan")))) return false;
+    if (year >= 770 && year <= 840 && (lowRaw.includes("frank") || lowRaw.includes("caroling") || lowRaw === "neustria" || lowRaw === "vasconia")) return false;
     if (year >= 970 && year <= 1510 && (lowRaw.includes("fatimid") || lowRaw.includes("ayyubid") || lowRaw.includes("mamluk"))) return false;
     if (year >= 1010 && year <= 1060 && (lowRaw.includes("byzant") || lowRaw.includes("eastern roman"))) return false;
-    if (year >= 1060 && year <= 1150 && lowRaw.includes("seljuk")) return false;
+    if (year >= 1070 && year <= 1150 && lowRaw.includes("seljuk")) return false;
     if (year >= 1510 && year <= 1730 && (lowRaw.includes("safavid") || lowRaw === "persia" || lowRaw === "iran")) return false;
     if (year >= 1520 && year <= 1810 && lowRaw.includes("ottoman")) return false;
     if (year >= 1805 && year <= 1814 && (lowRaw.includes("france") || lowRaw.includes("french") || lowRaw.includes("napoleon") || lowRaw.includes("rhine") || lowRaw.includes("warsaw"))) return false;
@@ -996,7 +1008,7 @@
         lowRaw.includes("austria") || lowRaw.includes("italy") ||
         lowRaw.includes("ottoman") || lowRaw.includes("turkey") ||
         lowRaw.includes("persia") || lowRaw.includes("iran") || lowRaw.includes("qajar") ||
-        lowRaw.includes("egypt") || lowRaw.includes("tunisia") || lowRaw.includes("algeria") || lowRaw.includes("morocco") ||
+        lowRaw.includes("egypt") || lowRaw.includes("tunis") || lowRaw.includes("algeria") || lowRaw.includes("morocco") ||
         lowRaw.includes("romania") || lowRaw.includes("rumania") || lowRaw.includes("serbia") || lowRaw.includes("bulgaria") || lowRaw.includes("greece")
       ) {
         return false;
@@ -1040,10 +1052,25 @@
     const filteredGeoJson = { type: "FeatureCollection", features: filteredFeatures };
 
     const activePuppetFeatures = getActivePuppetFeatures(currentYear);
+    // 同じ国・支配勢力に属する全ポリゴンで最大BORDERPRECISIONを共有（片側だけ薄く点線になる問題を完全防止）
+    currentGroupMaxPrecision = new Map();
+    for (const f of filteredFeatures) {
+      const fp = f.properties || {};
+      const rName = (fp.NAME || fp.SUBJECTO || fp.PARTOF || "").trim();
+      if (!rName) continue;
+      const res = resolvePolityInfo(rName, (fp.SUBJECTO || "").trim(), currentYear);
+      const cKey = res.effectiveSubject || rName;
+      const prec = Number(fp.BORDERPRECISION || 1);
+      if (prec > (currentGroupMaxPrecision.get(cKey) || 0)) {
+        currentGroupMaxPrecision.set(cKey, prec);
+      }
+    }
+
     // 描画前にグラフ彩色を実行（優先度1: 傀儡は宗主国と同色 / 優先度2: 隣接国は別色）
     buildGraphColorMap(filteredFeatures, activePuppetFeatures, currentYear);
 
     const polityMap = new Map();
+    const subjectLayersMap = new Map(); // colorKey -> [layer, ...] （同国の分割ポリゴン・従属地域を一斉ハイライト！）
 
     geoJsonLayer = L.geoJSON(filteredGeoJson, {
       style: (feature) => getFeatureStyle(feature),
@@ -1096,15 +1123,23 @@
           });
         }
         polityMap.get(key).layers.push(layer);
+        if (!subjectLayersMap.has(colorKey)) subjectLayersMap.set(colorKey, []);
+        subjectLayersMap.get(colorKey).push(layer);
 
         layer.on("mouseover", () => {
-          if (selectedLayer !== layer) {
-            layer.setStyle({ weight: 2.6, fillOpacity: Math.min(0.92, fillOpacity + 0.22) });
+          const groupLayers = subjectLayersMap.get(colorKey) || polityMap.get(key).layers;
+          for (const gl of groupLayers) {
+            if (selectedLayer !== gl) {
+              gl.setStyle({ weight: 2.4, fillOpacity: Math.min(0.92, fillOpacity + 0.22) });
+            }
           }
         });
         layer.on("mouseout", () => {
-          if (selectedLayer !== layer && geoJsonLayer) {
-            geoJsonLayer.resetStyle(layer);
+          const groupLayers = subjectLayersMap.get(colorKey) || polityMap.get(key).layers;
+          for (const gl of groupLayers) {
+            if (selectedLayer !== gl && geoJsonLayer) {
+              geoJsonLayer.resetStyle(gl);
+            }
           }
         });
         layer.on("click", () => {
