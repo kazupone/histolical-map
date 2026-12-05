@@ -265,7 +265,13 @@
     "Med_Xia": "#d97706",       // 西夏（琥珀オレンジ）
     "Med_Jin": "#b45309",       // 金王朝（ブロンズ金）
     "Med_Dali": "#65a30d",      // 南詔・大理（オリーブ緑）
-    "Ming": "#c2410c"           // 明帝国（朱色・煉瓦紅）
+    "Ming": "#c2410c",          // 明帝国（朱色・煉瓦紅）
+    // 欧州・北アフリカ・中東（古代〜中世）
+    "WE_Macedon": "#4f46e5",    // マケドニア・アレクサンドロス帝国（ロイヤル青紫）
+    "WE_Seleucid": "#0d9488",   // セレウコス朝（ティール）
+    "WE_Umayyad": "#15803d",    // ウマイヤ朝・後ウマイヤ朝（イスラーム緑）
+    "WE_Abbasid": "#0f766e",    // アッバース朝（深緑ティール）
+    "WE_Seljuk": "#0284c7"      // セルジューク朝（セルジューク・ブルー）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -440,6 +446,12 @@
     /\bislamic city-states\b/i,
     /\bcentral asian khanates\b/i,
     /\baboriginal tribes\b/i,
+    /\btribes?\b/i,
+    /\bpeoples?\b/i,
+    /\bclans?\b/i,
+    /\bsmall states?\b/i,
+    /\bminor\b/i,
+    /\bkingdoms\b$/i,
     /\bunclaimed\b/i,
     /\buninhabited\b/i,
     /\bno state\b/i,
@@ -964,6 +976,33 @@
       }
     }
 
+    // 独自高精細・欧州/北アフリカ/中東（古代〜1885）を表示する年代は、下の元データ重複を除外！
+    if (year >= -520 && year <= -320 && (lowRaw.includes("persia") || lowRaw.includes("achaemenid") || lowRaw.includes("alexander") || lowRaw.includes("macedon"))) return false;
+    if (year >= -300 && year <= -30 && (lowRaw.includes("ptolema") || lowRaw.includes("seleuc") || lowRaw.includes("antigon") || lowRaw === "macedonia" || lowRaw === "egypt")) return false;
+    if (year >= -240 && year <= 640 && (lowRaw.includes("parthia") || lowRaw.includes("sasan") || lowRaw.includes("sassan"))) return false;
+    if (year >= 10 && year <= 560 && (lowRaw.includes("roman") || lowRaw.includes("byzant"))) return false;
+    if (year >= 670 && year <= 1030 && (lowRaw.includes("umayyad") || lowRaw.includes("abbasid") || lowRaw.includes("caliphate") || lowRaw.includes("cordoba") || lowRaw.includes("al-andalus"))) return false;
+    if (year >= 770 && year <= 840 && (lowRaw.includes("frank") || lowRaw.includes("caroling"))) return false;
+    if (year >= 970 && year <= 1510 && (lowRaw.includes("fatimid") || lowRaw.includes("ayyubid") || lowRaw.includes("mamluk"))) return false;
+    if (year >= 1010 && year <= 1060 && (lowRaw.includes("byzant") || lowRaw.includes("eastern roman"))) return false;
+    if (year >= 1060 && year <= 1150 && lowRaw.includes("seljuk")) return false;
+    if (year >= 1510 && year <= 1730 && (lowRaw.includes("safavid") || lowRaw === "persia" || lowRaw === "iran")) return false;
+    if (year >= 1520 && year <= 1810 && lowRaw.includes("ottoman")) return false;
+    if (year >= 1805 && year <= 1814 && (lowRaw.includes("france") || lowRaw.includes("french") || lowRaw.includes("napoleon") || lowRaw.includes("rhine") || lowRaw.includes("warsaw"))) return false;
+    if (year >= 1878 && year <= 1885) {
+      if (
+        lowRaw.includes("german") || lowRaw.includes("prussia") ||
+        lowRaw === "france" || lowRaw.includes("french republic") ||
+        lowRaw.includes("austria") || lowRaw.includes("italy") ||
+        lowRaw.includes("ottoman") || lowRaw.includes("turkey") ||
+        lowRaw.includes("persia") || lowRaw.includes("iran") || lowRaw.includes("qajar") ||
+        lowRaw.includes("egypt") || lowRaw.includes("tunisia") || lowRaw.includes("algeria") || lowRaw.includes("morocco") ||
+        lowRaw.includes("romania") || lowRaw.includes("rumania") || lowRaw.includes("serbia") || lowRaw.includes("bulgaria") || lowRaw.includes("greece")
+      ) {
+        return false;
+      }
+    }
+
     // 2. CShapes（1886年以降）は全252カ国が国家かつ100%日本語化済みなのでそのまま表示
     if (year >= CSHAPES_START_YEAR) {
       return true;
@@ -980,8 +1019,8 @@
     if (!hasJapaneseText(resolved.displayName)) {
       return false;
     }
-    // ただし一般名詞的な「先住民」「文化圏」だけは除外（匈奴・フン族・アーリヤ人・ゲルマン人・スキタイ等の重要民族は残す！）
-    if (/(先住民|文化圏)$/.test(resolved.displayName)) {
+    // ただし一般名詞的な「先住民」「文化圏」「諸部族」「諸民族」「諸王国」等は全時代で除外！
+    if (/(先住民|文化圏|諸部族|諸民族|諸王国|諸氏族|小国家|狩猟採集|遊牧民)/.test(resolved.displayName)) {
       return false;
     }
     return true;
