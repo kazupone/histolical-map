@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRONO ATLAS — 文明の始まり〜2026年 精密世界史マップ</title>
+  <!-- Leaflet 本格地図エンジン -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon">🌍</span>
+        <div>
+          <h1>CHRONO ATLAS</h1>
+          <p class="subtitle">BC3000〜1885年（10年刻み）＋ 1886〜2026年（1年刻み・CShapes精密国境）</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="province-toggle" title="世界中の州・省・県（4,596プロヴィンス）の境界線を表示">
+          <input id="province-checkbox" type="checkbox" checked />
+          <span>🗺️ プロヴィンス境界</span>
+        </label>
+
+        <label class="wartime-toggle" title="WW1(1914-1918) / WW2(1937-1944)の戦時領土拡大を反映">
+          <input id="wartime-checkbox" type="checkbox" checked />
+          <span>⚔️ 戦時領土拡大を反映</span>
+        </label>
+
+        <label class="basemap-picker" title="背景地図を切り替え">
+          <span>背景:</span>
+          <select id="basemap-select">
+            <option value="physical" selected>⛰️ リアル地形図（国境なし）</option>
+            <option value="dark">🌑 ダーク戦略マップ</option>
+            <option value="satellite">🛰️ 衛星写真</option>
+          </select>
+        </label>
+
+        <label class="opacity-control" title="領土の色の濃さ">
+          <span>領土濃さ</span>
+          <input id="opacity-slider" type="range" min="15" max="85" value="52" />
+        </label>
+      </div>
+    </header>
+
+    <!-- メインエリア -->
+    <main class="main-layout">
+      <!-- 左：Leaflet 精密世界地図 -->
+      <section class="map-stage" aria-label="世界地図">
+        <div id="map"></div>
+
+        <!-- 現在の年代バナー -->
+        <div class="era-banner">
+          <div class="era-year-badge" id="current-year-badge">紀元前 3000年</div>
+          <div class="era-info">
+            <div class="era-snapshot-row">
+              <span class="snapshot-chip" id="snapshot-chip">地図データ: BC 3000年</span>
+              <span class="polity-count-chip" id="polity-count-chip">読み込み中...</span>
+            </div>
+            <p class="era-note" id="era-note">四大文明の誕生と世界各地の部族・文化圏</p>
+          </div>
+        </div>
+
+        <!-- ローディング表示 -->
+        <div id="loading-pill" class="loading-pill hidden">
+          <span class="spinner"></span>
+          <span id="loading-text">歴史地図データを読み込み中...</span>
+        </div>
+
+        <!-- 凡例 -->
+        <div class="map-legend">
+          <span><i class="line-solid"></i> 明確な国家・帝国</span>
+          <span><i class="line-dashed"></i> 部族・民族圏</span>
+          <span>📍 歴史イベント</span>
+        </div>
+      </section>
+
+      <!-- 右：詳細＆全勢力リストパネル -->
+      <aside class="side-panel" aria-label="詳細パネル">
+        <!-- 選択中の勢力・イベント詳細 -->
+        <div class="panel-card detail-card" id="detail-card">
+          <div class="detail-badge" id="detail-badge">使い方</div>
+          <h2 id="detail-title">地図の国家や部族をクリック！</h2>
+          <p id="detail-sub" class="detail-sub">マウスホイールで拡大縮小、ドラッグで世界中を移動できるよ。</p>
+          <div id="detail-props" class="detail-props"></div>
+          <p id="detail-desc" class="detail-desc">
+            下のスライダーは<strong>10年刻み</strong>で動かせるよ。国家だけじゃなく、世界中の部族・民族（点線エリア）も含めて全部表示されるから、好きな地域を拡大して探してみて！
+          </p>
+          <div id="detail-links" class="detail-links"></div>
+        </div>
+
+        <!-- この時代の歴史イベント -->
+        <div class="panel-card events-card">
+          <div class="card-header">
+            <h3>📜 この時期の主な出来事</h3>
+            <span class="count-pill" id="event-count">0</span>
+          </div>
+          <div id="event-list" class="scroll-list small-list"></div>
+        </div>
+
+        <!-- この時代の全勢力・部族リスト（検索つき） -->
+        <div class="panel-card polities-card">
+          <div class="card-header">
+            <h3>👑 世界中の国家・部族一覧</h3>
+            <span class="count-pill" id="polity-list-count">0</span>
+          </div>
+          <input
+            id="polity-search"
+            class="search-input"
+            type="search"
+            placeholder="国・部族名で検索（例: ローマ, Roman, Japan, Celt...）"
+          />
+          <div id="polity-list" class="scroll-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 下部：タイムライン（BC3000〜1885は10年刻み / 1886〜2026は1年刻み） -->
+    <footer class="timeline-bar">
+      <div class="timeline-controls">
+        <button id="btn-prev-snap" class="step-btn" title="前の時代へ" type="button">⏮</button>
+        <button id="btn-minus-10" class="step-btn" title="10年戻る" type="button">-10年</button>
+        <button id="btn-minus-1" class="step-btn" title="1年戻る（1886年〜）" type="button">-1年</button>
+        <button id="btn-play" class="play-btn" title="自動再生 / 停止" type="button">▶ 再生</button>
+        <button id="btn-plus-1" class="step-btn" title="1年進む（1886年〜）" type="button">+1年</button>
+        <button id="btn-plus-10" class="step-btn" title="10年進む" type="button">+10年</button>
+        <button id="btn-next-snap" class="step-btn" title="次の時代へ" type="button">⏭</button>
+      </div>
+
+      <div class="slider-wrap">
+        <input
+          id="year-slider"
+          type="range"
+          min="-3000"
+          max="2026"
+          step="1"
+          value="-3000"
+          aria-label="年代スライダー"
+        />
+        <div id="snapshot-markers" class="snapshot-markers"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="data.js"></script>
+  <script src="overrides.js"></script>
+  <script src="wartime.js"></script>
+  <script src="puppets-data.js"></script>
+  <script src="provinces-data.js"></script>
+  <script src="cshapes-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

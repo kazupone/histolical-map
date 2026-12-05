@@ -1,0 +1,1332 @@
+(() => {
+  // DOM要素
+  const provinceCheckbox = document.getElementById("province-checkbox");
+  const wartimeCheckbox = document.getElementById("wartime-checkbox");
+  const basemapSelect = document.getElementById("basemap-select");
+  const opacitySlider = document.getElementById("opacity-slider");
+  const currentYearBadge = document.getElementById("current-year-badge");
+  const snapshotChip = document.getElementById("snapshot-chip");
+  const polityCountChip = document.getElementById("polity-count-chip");
+  const eraNote = document.getElementById("era-note");
+  const loadingPill = document.getElementById("loading-pill");
+  const loadingText = document.getElementById("loading-text");
+
+  const detailBadge = document.getElementById("detail-badge");
+  const detailTitle = document.getElementById("detail-title");
+  const detailSub = document.getElementById("detail-sub");
+  const detailProps = document.getElementById("detail-props");
+  const detailDesc = document.getElementById("detail-desc");
+  const detailLinks = document.getElementById("detail-links");
+
+  const eventCount = document.getElementById("event-count");
+  const eventList = document.getElementById("event-list");
+  const polityListCount = document.getElementById("polity-list-count");
+  const politySearch = document.getElementById("polity-search");
+  const polityList = document.getElementById("polity-list");
+
+  const yearSlider = document.getElementById("year-slider");
+  const snapshotMarkers = document.getElementById("snapshot-markers");
+  const btnPrevSnap = document.getElementById("btn-prev-snap");
+  const btnNextSnap = document.getElementById("btn-next-snap");
+  const btnMinus10 = document.getElementById("btn-minus-10");
+  const btnPlus10 = document.getElementById("btn-plus-10");
+  const btnMinus1 = document.getElementById("btn-minus-1");
+  const btnPlus1 = document.getElementById("btn-plus-1");
+  const btnPlay = document.getElementById("btn-play");
+
+  // 定数
+  const MIN_YEAR = -3000;
+  const MAX_YEAR = 2026;
+  const CSHAPES_START_YEAR = 1886;
+  const CSHAPES_MAX_YEAR = 2019;
+
+  // 状態
+  let currentYear = -3000;
+  let loadedSourceKey = null; // "hb:world_bc3000.geojson" or "cs:1910"
+  let currentSnap = window.MAP_SNAPSHOTS[0];
+  let fillOpacity = Number(opacitySlider.value) / 100;
+  let geoJsonLayer = null;
+  let puppetLayer = null;
+  let provinceLayer = null;
+  let showProvinces = provinceCheckbox ? provinceCheckbox.checked : true;
+  let showWartime = wartimeCheckbox ? wartimeCheckbox.checked : true;
+  let eventMarkersLayer = L.layerGroup();
+  let selectedLayer = null;
+  let currentPolities = [];
+  let playTimer = null;
+  let fetchToken = 0;
+  let debounceTimer = null;
+
+  const geoJsonCache = new Map();
+
+  // Leaflet マップ初期化（Canvas高速描画で全世界4,596プロヴィンスもヌルヌル動作！）
+  const canvasRenderer = L.canvas({ padding: 0.5 });
+  const map = L.map("map", {
+    center: [32, 42],
+    zoom: 3,
+    minZoom: 2,
+    maxZoom: 10,
+    worldCopyJump: true,
+    zoomControl: true,
+    preferCanvas: true,
+    renderer: canvasRenderer
+  });
+
+  // 背景地図3種（現代の国境・文字なし）
+  const baseLayers = {
+    physical: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 8,
+        attribution: "Tiles &copy; Esri | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
+      }
+    ),
+    dark: L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
+      {
+        maxZoom: 10,
+        subdomains: "abcd",
+        attribution: "&copy; CARTO | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
+      }
+    ),
+    satellite: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 10,
+        attribution: "Tiles &copy; Esri | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
+      }
+    )
+  };
+
+  let activeBaseLayer = baseLayers.physical.addTo(map);
+  eventMarkersLayer.addTo(map);
+
+  // 全世界プロヴィンス（4,596州・省・県）境界レイヤーを初回1回だけ構築（Canvas高速描画）
+  function initWorldProvincesLayer() {
+    if (!Array.isArray(window.WORLD_PROVINCES)) return;
+    provinceLayer = L.geoJSON(
+      { type: "FeatureCollection", features: window.WORLD_PROVINCES },
+      {
+        renderer: canvasRenderer,
+        interactive: false,
+        style: () => getProvinceLineStyle()
+      }
+    );
+    if (showProvinces) {
+      provinceLayer.addTo(map);
+    }
+  }
+
+  function getProvinceLineStyle() {
+    const z = map.getZoom();
+    // ズームするほど県境・州境がクッキリ見える（Paradox戦略ゲーム風）
+    const opacity = z <= 2 ? 0.14 : z <= 4 ? 0.24 : 0.42;
+    const weight = z <= 3 ? 0.45 : z <= 5 ? 0.7 : 0.95;
+    return {
+      fill: false,
+      color: `rgba(255, 255, 255, ${opacity})`,
+      weight
+    };
+  }
+
+  map.on("zoomend", () => {
+    if (provinceLayer && showProvinces) {
+      provinceLayer.setStyle(() => getProvinceLineStyle());
+    }
+  });
+
+  // 年号フォーマット
+  function formatYear(y) {
+    if (y < 0) return `紀元前 ${Math.abs(y)}年`;
+    if (y === 0) return `紀元 1年`;
+    return `西暦 ${y}年`;
+  }
+
+  // 高コントラスト14色パレット（一般国・部族のグラフ彩色用）
+  const MAP_PALETTE = [
+    "#2563eb", // ロイヤルブルー
+    "#eab308", // ゴールド黄
+    "#16a34a", // エメラルド緑
+    "#9333ea", // パープル
+    "#f97316", // オレンジ
+    "#0891b2", // ターコイズ
+    "#db2777", // ローズピンク
+    "#65a30d", // ライムグリーン
+    "#64748b", // 鉄灰
+    "#d97706", // アンバー
+    "#0d9488", // ティール
+    "#4f46e5", // インディゴ
+    "#c026d3", // マゼンタ
+    "#0284c7"  // スカイブルー
+  ];
+
+  // 主要国・共産圏・軍閥の「不変（固定）カラー」
+  // ※政権・イデオロギーが変わらない限り、隣国と接しても絶対に色を変えない！
+  // ※共産圏は赤系で統一し、日本（ローズ紅）・ソ連（深紅）・中国共産党/中華人民共和国（朱赤）は赤のトーン違いで識別
+  const FIXED_COLORS = {
+    // 日本（ローズ寄りの紅：ソ連の深紅や中国共産党の朱赤と隣り合っても見分けやすい）
+    "Empire of Japan": "#e11d48",
+    "Japan": "#e11d48",
+
+    // ロシア帝国（緑） → ソ連（深紅） → ロシア連邦（緑）
+    "Russia": "#15803d",
+    "Soviet Union": "#991b1b",
+
+    // 清（アンバー） → 中華民国（黄） → 中華人民共和国 / 中国共産党（朱赤）
+    "China": "#d97706",
+    "ROC": "#eab308",
+    "PRC": "#ef4444",
+    "CCP_China": "#ef4444",
+
+    // その他共産圏（赤〜ワイン〜コーラル系のトーン違いで固定）
+    "German Democratic Republic": "#be123c",
+    "Korea, People's Republic of": "#dc2626",
+    "Vietnam, Democratic Republic of": "#f43f5e",
+    "Vietnam_Communist": "#f43f5e",
+    "Cuba_Communist": "#b91c1c",
+    "Mongolia_Communist": "#c2410c",
+
+    // 主要列強・歴史的大国（一貫した象徴カラー）
+    "Germany": "#52606d",
+    "United Kingdom": "#ec4899",
+    "British Empire": "#ec4899",
+    "France": "#2563eb",
+    "United States of America": "#0284c7",
+    "United States": "#0284c7",
+    "Italy": "#65a30d",
+    "Austria-Hungary": "#d97706",
+    "Spain": "#f59e0b",
+    "Portugal": "#10b981",
+    "Netherlands": "#f97316",
+    "Belgium": "#a855f7",
+    "Switzerland": "#f43f5e",
+    "Sweden": "#0ea5e9",
+    "Norway": "#6366f1",
+    "Denmark": "#e879f9",
+    "Poland": "#fb7185",
+    "Greece": "#38bdf8",
+    "Romania": "#facc15",
+    "Bulgaria": "#84cc16",
+    "Serbia": "#8b5cf6",
+    "Ottoman Empire": "#16a34a",
+    "Turkey": "#0d9488",
+    "Iran": "#14b8a6",
+    "Afghanistan": "#78716c",
+    "Thailand": "#c084fc",
+    "India": "#fb923c",
+    "Korea": "#3b82f6",
+    "Ethiopia": "#22c55e",
+    "Morocco": "#dc2626",
+    "Egypt": "#ca8a04",
+    "Brazil": "#22c55e",
+    "Mexico": "#16a34a",
+    "Argentina": "#38bdf8",
+    "Chile": "#ef4444",
+    "Peru": "#f97316",
+    "Colombia": "#eab308",
+    "Venezuela": "#a855f7",
+    "Bolivia": "#84cc16",
+    "Paraguay": "#06b6d4",
+    "Uruguay": "#60a5fa",
+    "Canada": "#f472b6",
+    "Australia": "#fb7185",
+    "Roman Empire": "#be123c",
+    "Byzantine Empire": "#7e22ce",
+    "Mongol Empire": "#4338ca",
+
+    // 中国軍閥・チベット（中華民国・共産党・日本と被らない固定色）
+    "Tibet_Faction": "#9333ea",
+    "Xinjiang_Clique": "#0d9488",
+    "Xibei_San_Ma": "#f97316",
+    "Guangxi_Clique": "#0891b2",
+    "Yunnan_Clique": "#65a30d",
+    "Shanxi_Clique": "#4f46e5"
+  };
+
+  // 現在の年のグラフ彩色結果（colorKey -> hex color）
+  let currentColorMap = new Map();
+
+  function hashPaletteIndex(str) {
+    let hash = 0;
+    const s = String(str || "unknown");
+    for (let i = 0; i < s.length; i++) {
+      hash = s.charCodeAt(i) + ((hash << 5) - hash);
+      hash |= 0;
+    }
+    return Math.abs(hash) % MAP_PALETTE.length;
+  }
+
+  function getAssignedColor(colorKey) {
+    if (FIXED_COLORS[colorKey]) return FIXED_COLORS[colorKey];
+    if (currentColorMap.has(colorKey)) return currentColorMap.get(colorKey);
+    return MAP_PALETTE[hashPaletteIndex(colorKey)];
+  }
+
+  // GeoJSON geometry から外接矩形 [minX, minY, maxX, maxY] を高速算出
+  function computeGeomBBox(geom) {
+    if (!geom || !geom.coordinates) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const visit = (coords) => {
+      if (typeof coords[0] === "number") {
+        const x = coords[0], y = coords[1];
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      } else {
+        for (let i = 0; i < coords.length; i++) visit(coords[i]);
+      }
+    };
+    visit(geom.coordinates);
+    return minX === Infinity ? null : [minX, minY, maxX, maxY];
+  }
+
+  function bboxTouches(a, b, pad = 0.25) {
+    return !(a[2] + pad < b[0] || b[2] + pad < a[0] || a[3] + pad < b[1] || b[3] + pad < a[1]);
+  }
+
+  // 優先度付きグラフ彩色（優先度1：傀儡・占領地は宗主国と同一keyで同色 / 優先度2：隣接勢力は必ず別色）
+  function buildGraphColorMap(baseFeatures, puppetFeatures, year) {
+    const keyBBoxes = new Map(); // colorKey -> [bbox, ...]
+
+    const addFeatureBBox = (key, geom) => {
+      if (!key) return;
+      const bb = computeGeomBBox(geom);
+      if (!bb) return;
+      if (!keyBBoxes.has(key)) keyBBoxes.set(key, []);
+      keyBBoxes.get(key).push(bb);
+    };
+
+    for (const f of baseFeatures || []) {
+      const p = f.properties || {};
+      const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
+      if (!rawName) continue;
+      const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), year);
+      const colorKey = resolved.effectiveSubject || canonicalColorKey(rawName, year);
+      addFeatureBBox(colorKey, f.geometry);
+    }
+
+    for (const pf of puppetFeatures || []) {
+      const p = pf.properties || {};
+      const colorKey = canonicalColorKey(p.patron, year);
+      addFeatureBBox(colorKey, pf.geometry);
+    }
+
+    const keys = Array.from(keyBBoxes.keys());
+    const adj = new Map();
+    keys.forEach((k) => adj.set(k, new Set()));
+
+    // 隣接グラフ構築（バウンディングボックス接触判定）
+    for (let i = 0; i < keys.length; i++) {
+      const k1 = keys[i];
+      const boxes1 = keyBBoxes.get(k1);
+      for (let j = i + 1; j < keys.length; j++) {
+        const k2 = keys[j];
+        const boxes2 = keyBBoxes.get(k2);
+        let touches = false;
+        for (let a = 0; a < boxes1.length && !touches; a++) {
+          for (let b = 0; b < boxes2.length; b++) {
+            if (bboxTouches(boxes1[a], boxes2[b])) {
+              touches = true;
+              break;
+            }
+          }
+        }
+        if (touches) {
+          adj.get(k1).add(k2);
+          adj.get(k2).add(k1);
+        }
+      }
+    }
+
+    // 1. まず固定カラー（主要国・共産圏・軍閥）を絶対に動かさず確定！
+    const result = new Map();
+    for (const k of keys) {
+      if (FIXED_COLORS[k]) {
+        result.set(k, FIXED_COLORS[k]);
+      }
+    }
+
+    // 2. 固定カラー以外の一般国・部族だけ、隣接国と被らないようにグラフ彩色
+    const flexKeys = keys.filter((k) => !FIXED_COLORS[k]);
+    flexKeys.sort((a, b) => adj.get(b).size - adj.get(a).size);
+
+    for (const k of flexKeys) {
+      const usedColors = new Set();
+      for (const nb of adj.get(k)) {
+        if (result.has(nb)) usedColors.add(result.get(nb));
+      }
+
+      const startIdx = hashPaletteIndex(k);
+      let chosenColor = MAP_PALETTE[startIdx];
+      for (let offset = 0; offset < MAP_PALETTE.length; offset++) {
+        const cand = MAP_PALETTE[(startIdx + offset) % MAP_PALETTE.length];
+        if (!usedColors.has(cand)) {
+          chosenColor = cand;
+          break;
+        }
+      }
+      result.set(k, chosenColor);
+    }
+
+    currentColorMap = result;
+  }
+
+  // 辞書正規化＆長いキー順ソート
+  function normalizeDictEntry(entry) {
+    if (!entry) return null;
+    if (typeof entry === "string") return { jp: entry, desc: "" };
+    return { jp: entry.jp, desc: entry.desc || "" };
+  }
+
+  const sortedDictEntries = Object.entries(window.POLITY_JP_DICT).sort(
+    (a, b) => b[0].length - a[0].length
+  );
+
+  // 強化版・日本語化エンジン
+  function lookupJapanese(rawName) {
+    if (!rawName) return null;
+    const clean = rawName.trim();
+    const dict = window.POLITY_JP_DICT;
+
+    // 1. 完全一致
+    if (dict[clean]) return normalizeDictEntry(dict[clean]);
+    const lower = clean.toLowerCase();
+    for (const [k, v] of sortedDictEntries) {
+      if (k.toLowerCase() === lower) return normalizeDictEntry(v);
+    }
+
+    // 2. 接頭辞・接尾辞パターンによる自動日本語化
+    let work = clean;
+    let jpPrefix = "";
+    let jpSuffix = "";
+
+    const prefixRules = [
+      { re: /^Kingdom of (the )?/i, suffix: "王国" },
+      { re: /^Empire of (the )?/i, suffix: "帝国" },
+      { re: /^Republic of (the )?/i, suffix: "共和国" },
+      { re: /^Sultanate of (the )?/i, suffix: "・スルタン国" },
+      { re: /^Khanate of (the )?/i, suffix: "・ハン国" },
+      { re: /^Caliphate of (the )?/i, suffix: "・カリフ国" },
+      { re: /^Grand Duchy of (the )?/i, suffix: "大公国" },
+      { re: /^Duchy of (the )?/i, suffix: "公国" },
+      { re: /^Principality of (the )?/i, suffix: "公国" },
+      { re: /^Emirate of (the )?/i, suffix: "首長国" },
+      { re: /^Dominion of (the )?/i, suffix: "自治領" },
+      { re: /^Viceroyalty of (the )?/i, suffix: "副王領" },
+      { re: /^British /i, prefix: "イギリス領" },
+      { re: /^French /i, prefix: "フランス領" },
+      { re: /^Spanish /i, prefix: "スペイン領" },
+      { re: /^Portuguese /i, prefix: "ポルトガル領" },
+      { re: /^Dutch /i, prefix: "オランダ領" },
+      { re: /^German /i, prefix: "ドイツ領" },
+      { re: /^Russian /i, prefix: "ロシア領" },
+      { re: /^Italian /i, prefix: "イタリア領" },
+      { re: /^Belgian /i, prefix: "ベルギー領" },
+      { re: /^Japanese /i, prefix: "日本領" },
+      { re: /^Ottoman /i, prefix: "オスマン領" },
+      { re: /^Northern /i, prefix: "北" },
+      { re: /^Southern /i, prefix: "南" },
+      { re: /^Eastern /i, prefix: "東" },
+      { re: /^Western /i, prefix: "西" },
+      { re: /^Central /i, prefix: "中央" }
+    ];
+
+    for (const rule of prefixRules) {
+      if (rule.re.test(work)) {
+        work = work.replace(rule.re, "").trim();
+        if (rule.prefix) jpPrefix += rule.prefix;
+        if (rule.suffix) jpSuffix = rule.suffix + jpSuffix;
+      }
+    }
+
+    const suffixRules = [
+      { re: / Empire$/i, suffix: "帝国" },
+      { re: / Kingdom$/i, suffix: "王国" },
+      { re: / Republic$/i, suffix: "共和国" },
+      { re: / Sultanate$/i, suffix: "・スルタン国" },
+      { re: / Khanate$/i, suffix: "・ハン国" },
+      { re: / Caliphate$/i, suffix: "・カリフ国" },
+      { re: / Dynasty$/i, suffix: "王朝" },
+      { re: / Federation$/i, suffix: "連邦" },
+      { re: / Confederation$/i, suffix: "連合" },
+      { re: / Colony$/i, suffix: "植民地" },
+      { re: / Protectorate$/i, suffix: "保護領" },
+      { re: / tribes$/i, suffix: "諸部族" },
+      { re: / peoples$/i, suffix: "諸民族" },
+      { re: / states$/i, suffix: "諸国" }
+    ];
+
+    for (const rule of suffixRules) {
+      if (rule.re.test(work)) {
+        work = work.replace(rule.re, "").trim();
+        jpSuffix = rule.suffix + jpSuffix;
+      }
+    }
+
+    const workLower = work.toLowerCase();
+    for (const [k, v] of sortedDictEntries) {
+      if (k.toLowerCase() === workLower) {
+        const base = normalizeDictEntry(v);
+        const finalSuffix = jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
+        return { jp: `${jpPrefix}${base.jp}${finalSuffix}`, desc: base.desc };
+      }
+    }
+
+    // 3. 部分一致（4文字以上のキー）
+    for (const [k, v] of sortedDictEntries) {
+      if (k.length >= 4 && lower.includes(k.toLowerCase())) {
+        const base = normalizeDictEntry(v);
+        if (jpPrefix || jpSuffix) {
+          const finalSuffix = jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
+          return { jp: `${jpPrefix}${base.jp}${finalSuffix}`, desc: base.desc };
+        }
+        return base;
+      }
+    }
+
+    if (jpPrefix || jpSuffix) {
+      return { jp: `${jpPrefix}${work}${jpSuffix}`, desc: "" };
+    }
+    return null;
+  }
+
+  // 色キーを正規化（1885年以前と1886年以降の表記ブレを吸収し、政権交代がない限り同じ色を維持）
+  function canonicalColorKey(name, year) {
+    if (!name) return "unknown";
+    const lower = name.trim().toLowerCase();
+
+    // 日本（全時代ローズ紅で一貫）
+    if (lower.includes("japan") || lower.includes("tokugawa") || lower === "yamato" || lower === "kamakura" || lower === "ashikaga") {
+      return year >= 1868 && year <= 1945 ? "Empire of Japan" : "Japan";
+    }
+
+    // ロシア帝国（緑） → ソ連（1918〜1991・深紅） → ロシア連邦（緑）
+    if (lower.includes("russia") || lower.includes("soviet") || lower === "ussr" || lower === "muscovy") {
+      return year >= 1918 && year <= 1991 ? "Soviet Union" : "Russia";
+    }
+
+    // 中国：清など（アンバー） → 中華民国（1912〜1949・黄） → 中華人民共和国（1950〜・朱赤）
+    if (lower === "china" || lower.includes("qing") || lower.includes("republic of china") || lower.includes("people's republic of china")) {
+      if (year >= 1950) return "PRC";
+      if (year >= 1912) return "ROC";
+      return "China";
+    }
+
+    // イギリス・フランス・アメリカ・ドイツ・イタリア・オーストリア＝ハンガリーの表記ブレを完全統一
+    if (lower.includes("united kingdom") || lower.includes("great britain") || lower.includes("british empire")) return "United Kingdom";
+    if (lower === "france" || lower.includes("french ")) return "France";
+    if (lower.includes("united states") || lower === "usa") return "United States";
+    if (lower.includes("germany") || lower.includes("german empire") || lower.includes("german reich") || lower === "prussia") {
+      if (lower.includes("democratic republic")) return "German Democratic Republic";
+      return "Germany";
+    }
+    if (lower === "italy" || lower.includes("italy/") || lower.includes("kingdom of italy")) return "Italy";
+    if (lower.includes("austria-hungary") || lower.includes("austro-hungarian") || lower === "austrian empire") return "Austria-Hungary";
+    if (lower.includes("ottoman") || lower === "turkey" || lower.includes("turkey (")) {
+      return year <= 1922 ? "Ottoman Empire" : "Turkey";
+    }
+    if (lower.includes("persia") || lower.includes("iran") || lower.includes("qajar") || lower.includes("safavid")) return "Iran";
+    if (lower === "siam" || lower === "thailand") return "Thailand";
+    if (lower.includes("ethiopia") || lower.includes("abyssinia")) return "Ethiopia";
+    if (lower === "rumania" || lower === "romania") return "Romania";
+    if (lower === "joseon" || lower === "choson" || lower === "korea" || lower === "korean empire") return "Korea";
+    if (lower.includes("spain") || lower.includes("spanish empire")) return "Spain";
+    if (lower.includes("portugal") || lower.includes("portuguese empire")) return "Portugal";
+    if (lower.includes("netherlands") || lower.includes("dutch republic")) return "Netherlands";
+    if (lower.includes("sweden")) return "Sweden";
+    if (lower.includes("brazil")) return "Brazil";
+    if (lower.includes("mexico")) return "Mexico";
+    if (lower.includes("argentina")) return "Argentina";
+    if (lower.includes("chile")) return "Chile";
+    if (lower.includes("peru")) return "Peru";
+    if (lower.includes("colombia")) return "Colombia";
+    if (lower.includes("venezuela")) return "Venezuela";
+    if (lower.includes("bolivia")) return "Bolivia";
+    if (lower.includes("morocco")) return "Morocco";
+    if (lower.includes("egypt")) return "Egypt";
+
+    // その他共産圏の年代別赤系切替
+    if (lower === "cuba" && year >= 1959) return "Cuba_Communist";
+    if (lower === "mongolia" && year >= 1924 && year <= 1991) return "Mongolia_Communist";
+    if ((lower === "vietnam" || lower === "vietnam, democratic republic of") && year >= 1954) {
+      return "Vietnam_Communist";
+    }
+
+    for (const rule of window.YEARLY_NAME_RULES || []) {
+      if (rule.match.some((m) => m.toLowerCase() === lower)) {
+        return rule.match[0];
+      }
+    }
+
+    // 一般国も Kingdom of / Empire of / Republic of / (括弧) を剥がして1885以前と1886以降で同一キーにする
+    const stripped = name
+      .trim()
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/^(Kingdom|Empire|Republic|Grand Duchy|Duchy|Principality|Sultanate|Khanate|Dominion|Emirate) of (the )?/i, "")
+      .replace(/ (Empire|Kingdom|Republic|Sultanate|Khanate|Dynasty)$/i, "")
+      .trim();
+
+    return stripped || name.trim();
+  }
+
+  // 年代補正＋戦時領土拡大＋日本語辞書を統合して名前・説明・帰属を解決
+  function resolvePolityInfo(rawName, rawSubject, year) {
+    // 0. WW1/WW2の戦時領土拡大（ONのとき、本物の国ポリゴンの色と支配国をそのまま塗り替え！）
+    if (showWartime && window.lookupWartimeRule) {
+      const warRule = window.lookupWartimeRule(rawName, year);
+      if (warRule) {
+        const baseJp = lookupJapanese(rawName);
+        const localName = baseJp ? baseJp.jp : rawName;
+        return {
+          jpName: `${warRule.occupierJp}（${localName}）`,
+          displayName: `${warRule.occupierJp}（${localName}）`,
+          desc: `${warRule.note}。（元の地域名: ${localName} / ${rawName}）`,
+          effectiveSubject: canonicalColorKey(warRule.occupier, year)
+        };
+      }
+    }
+
+    const custom = window.applyCustomOverrides
+      ? window.applyCustomOverrides(rawName, rawSubject, year)
+      : null;
+
+    const rawEffSubject = (custom && custom.overrideSubject) || rawSubject || rawName;
+    const effectiveSubject = canonicalColorKey(rawEffSubject, year);
+
+    if (custom) {
+      return {
+        jpName: custom.jp,
+        displayName: custom.jp,
+        desc: custom.desc || "",
+        effectiveSubject
+      };
+    }
+
+    const jpInfo = lookupJapanese(rawName) || lookupJapanese(rawSubject);
+    return {
+      jpName: jpInfo ? jpInfo.jp : "",
+      displayName: jpInfo ? jpInfo.jp : rawName,
+      desc: jpInfo ? jpInfo.desc : "",
+      effectiveSubject
+    };
+  }
+
+  // 古代〜1885年の最も近いスナップショット（historical-basemaps）
+  const preModernSnapshots = window.MAP_SNAPSHOTS.filter((s) => s.year < CSHAPES_START_YEAR);
+
+  function findNearestPreModernSnapshot(year) {
+    // 1870年など、未来の1880年地図を誤って引かないよう「その年以前」を優先しつつ近いものを選択
+    let best = preModernSnapshots[0];
+    let minDiff = Math.abs(year - best.year);
+    for (const snap of preModernSnapshots) {
+      const diff = Math.abs(year - snap.year);
+      if (diff < minDiff) {
+        minDiff = diff;
+        best = snap;
+      }
+    }
+    return best;
+  }
+
+  // スライダーの正確な位置（%）に合わせて500年等間隔で目盛りを配置
+  function initSnapshotButtons() {
+    snapshotMarkers.innerHTML = "";
+    const ticks = [
+      { year: -3000, label: "BC3000" },
+      { year: -2500, label: "BC2500" },
+      { year: -2000, label: "BC2000" },
+      { year: -1500, label: "BC1500" },
+      { year: -1000, label: "BC1000" },
+      { year: -500,  label: "BC500" },
+      { year: 0,     label: "AD1" },
+      { year: 500,   label: "AD500" },
+      { year: 1000,  label: "AD1000" },
+      { year: 1500,  label: "1500" },
+      { year: 2026,  label: "2026" }
+    ];
+    ticks.forEach((t, idx) => {
+      const pct = ((t.year - MIN_YEAR) / (MAX_YEAR - MIN_YEAR)) * 100;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "snap-btn";
+      if (idx === 0) btn.classList.add("edge-left");
+      if (idx === ticks.length - 1) btn.classList.add("edge-right");
+      btn.style.left = `${pct}%`;
+      btn.textContent = t.label;
+      btn.dataset.year = String(t.year);
+      btn.addEventListener("click", () => {
+        stopPlayback();
+        setYear(t.year, true);
+      });
+      snapshotMarkers.appendChild(btn);
+    });
+  }
+
+  // CShapes 2.0 から指定年（9月1日基準、2020〜2026は2019年末）の GeoJSON を生成
+  function buildCShapesGeoJson(year) {
+    const features = window.CSHAPES_FEATURES || [];
+    const queryYear = Math.min(CSHAPES_MAX_YEAR, Math.max(CSHAPES_START_YEAR, year));
+    const queryMonth = year > CSHAPES_MAX_YEAR ? 12 : 9;
+    const targetYM = queryYear * 100 + queryMonth;
+
+    const matched = features
+      .filter((f) => {
+        const p = f.properties;
+        const startYM = p.S * 100 + p.SM;
+        const endYM = p.E * 100 + p.EM;
+        return startYM <= targetYM && targetYM <= endYM;
+      })
+      .map((f) => ({
+        type: "Feature",
+        properties: {
+          NAME: f.properties.NAME,
+          SUBJECTO: f.properties.NAME,
+          PARTOF: "",
+          CAP: f.properties.CAP || "",
+          BORDERPRECISION: 3
+        },
+        geometry: f.geometry
+      }));
+
+    return { type: "FeatureCollection", features: matched };
+  }
+
+  // historical-basemaps GeoJSON をミラーフォールバック付きで取得
+  async function fetchHistoricalBasemap(file) {
+    if (geoJsonCache.has(file)) return geoJsonCache.get(file);
+    let lastErr = null;
+    for (const base of window.GEOJSON_MIRRORS) {
+      try {
+        const res = await fetch(base + file);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        geoJsonCache.set(file, json);
+        return json;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error("地図データの取得に失敗しました");
+  }
+
+  // ポリゴンスタイル
+  function getFeatureStyle(feature) {
+    const p = feature.properties || {};
+    const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
+    if (!rawName) {
+      return {
+        fillColor: "#64748b",
+        fillOpacity: Math.max(0.12, fillOpacity * 0.32),
+        color: "rgba(203, 213, 225, 0.35)",
+        weight: 0.8,
+        dashArray: "3 4"
+      };
+    }
+
+    const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), currentYear);
+    const colorKey = resolved.effectiveSubject || rawName;
+    const precision = Number(p.BORDERPRECISION || 1);
+    const isTribal = precision <= 1;
+
+    return {
+      fillColor: getAssignedColor(colorKey),
+      fillOpacity: isTribal ? fillOpacity * 0.78 : fillOpacity,
+      color: isTribal ? "rgba(255, 255, 255, 0.48)" : "rgba(255, 245, 215, 0.78)",
+      weight: isTribal ? 1.0 : 1.4,
+      dashArray: isTribal ? "4 4" : null
+    };
+  }
+
+  // アクティブな傀儡・軍閥・戦線フィーチャー一覧を取得
+  function getActivePuppetFeatures(year) {
+    if (!window.PUPPET_STATES) return [];
+    return window.PUPPET_STATES
+      .filter((item) => {
+        if (year < item.from || year > item.to) return false;
+        if (item.kind === "occupation" && !showWartime) return false;
+        return true;
+      })
+      .map((item) => ({
+        type: "Feature",
+        properties: item,
+        geometry: item.geometry
+      }));
+  }
+
+  // ポリゴン描画
+  function renderGeoJson(geojson) {
+    if (geoJsonLayer) {
+      map.removeLayer(geoJsonLayer);
+      geoJsonLayer = null;
+    }
+    selectedLayer = null;
+
+    const activePuppetFeatures = getActivePuppetFeatures(currentYear);
+    // 描画前にグラフ彩色を実行（優先度1: 傀儡は宗主国と同色 / 優先度2: 隣接国は別色）
+    buildGraphColorMap(geojson.features || [], activePuppetFeatures, currentYear);
+
+    const polityMap = new Map();
+
+    geoJsonLayer = L.geoJSON(geojson, {
+      style: (feature) => getFeatureStyle(feature),
+      onEachFeature: (feature, layer) => {
+        const p = feature.properties || {};
+        const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
+
+        if (!rawName) {
+          layer.bindTooltip(
+            `統一勢力なし / 記録不明エリア<span class="tooltip-sub">この時代の歴史データ上、特定の国・部族名が未登録の地域</span>`,
+            { sticky: true, className: "polity-tooltip" }
+          );
+          return;
+        }
+
+        const rawSubject = (p.SUBJECTO || "").trim();
+        const partOf = (p.PARTOF || "").trim();
+        const capital = (p.CAP || "").trim();
+        const precision = Number(p.BORDERPRECISION || 1);
+        const resolved = resolvePolityInfo(rawName, rawSubject, currentYear);
+        const displayName = resolved.displayName;
+        const subject = resolved.effectiveSubject;
+        const colorKey = subject || rawName;
+        const color = getAssignedColor(colorKey);
+
+        // 上位支配国の日本語名
+        let subjectJp = "";
+        if (subject && subject !== rawName) {
+          const sInfo = resolvePolityInfo(subject, subject, currentYear);
+          subjectJp = sInfo.displayName;
+        }
+
+        const subLine = resolved.jpName && resolved.jpName !== rawName
+          ? `<span class="tooltip-sub">${rawName}</span>`
+          : "";
+        const typeLabel = precision <= 1 ? "部族・民族圏" : "国家・勢力";
+        const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
+        layer.bindTooltip(
+          `${displayName}${subLine}<span class="tooltip-sub">${typeLabel}${subjText}</span>`,
+          { sticky: true, className: "polity-tooltip" }
+        );
+
+        const key = `${displayName}||${rawName}||${subject}`;
+        if (!polityMap.has(key)) {
+          polityMap.set(key, {
+            key,
+            rawName,
+            jpName: resolved.jpName,
+            displayName,
+            desc: resolved.desc,
+            subject,
+            subjectJp,
+            partOf,
+            capital,
+            precision,
+            color,
+            layers: []
+          });
+        }
+        polityMap.get(key).layers.push(layer);
+
+        layer.on("mouseover", () => {
+          if (selectedLayer !== layer) {
+            layer.setStyle({ weight: 2.6, fillOpacity: Math.min(0.92, fillOpacity + 0.22) });
+          }
+        });
+        layer.on("mouseout", () => {
+          if (selectedLayer !== layer && geoJsonLayer) {
+            geoJsonLayer.resetStyle(layer);
+          }
+        });
+        layer.on("click", () => {
+          selectPolity(polityMap.get(key), layer, false);
+        });
+      }
+    }).addTo(map);
+
+    currentPolities = Array.from(polityMap.values()).sort((a, b) => {
+      if (Boolean(a.jpName) !== Boolean(b.jpName)) return a.jpName ? -1 : 1;
+      if (a.precision !== b.precision) return b.precision - a.precision;
+      return a.displayName.localeCompare(b.displayName, "ja");
+    });
+
+    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 国家・部族`;
+    renderPuppetLayer(currentYear, polityMap, activePuppetFeatures);
+    if (provinceLayer && showProvinces && provinceLayer.bringToFront) provinceLayer.bringToFront();
+    renderPolityList();
+  }
+
+  // 傀儡政権・中国軍閥・国共内戦＆本物の省境ベース戦線を描画
+  function renderPuppetLayer(year, polityMap, features) {
+    if (puppetLayer) {
+      map.removeLayer(puppetLayer);
+      puppetLayer = null;
+    }
+    if (!features || features.length === 0) return;
+
+    puppetLayer = L.geoJSON(
+      { type: "FeatureCollection", features },
+      {
+        style: (feat) => {
+          const p = feat.properties;
+          // ルール優先度1：傀儡政権・占領地は必ず宗主国と同じ色！軍閥・共産党は隣接国と違う独立色！
+          const color = getAssignedColor(canonicalColorKey(p.patron, year));
+          const isSubBorder = p.kind === "puppet";
+          return {
+            fillColor: color,
+            fillOpacity: Math.min(0.88, fillOpacity + 0.1),
+            color: isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)",
+            weight: isSubBorder ? 1.8 : 1.3,
+            dashArray: isSubBorder ? "5 3" : null
+          };
+        },
+        onEachFeature: (feat, layer) => {
+          const p = feat.properties;
+          const color = getAssignedColor(canonicalColorKey(p.patron, year));
+          const typeLabel =
+            p.kind === "puppet"
+              ? `傀儡政権（宗主国: ${p.patronJp}と同色）`
+              : p.kind === "warlord"
+              ? `実効支配勢力（地方軍閥・独立政権）`
+              : p.kind === "ccp"
+              ? `実効支配勢力（中国共産党）`
+              : `戦時占領地（支配: ${p.patronJp}）`;
+
+          layer.bindTooltip(
+            `${p.name}<span class="tooltip-sub">${p.en}</span><span class="tooltip-sub">${typeLabel}</span>`,
+            { sticky: true, className: "polity-tooltip" }
+          );
+
+          const polityObj = {
+            key: `puppet||${p.id}`,
+            rawName: p.en,
+            jpName: p.name,
+            displayName: p.name,
+            desc: p.desc,
+            subject: p.patron,
+            subjectJp: p.patronJp,
+            partOf: typeLabel,
+            capital: p.capital || "",
+            precision: 3,
+            color,
+            layers: [layer]
+          };
+          if (polityMap) {
+            polityMap.set(polityObj.key, polityObj);
+            currentPolities.unshift(polityObj);
+          }
+
+          layer.on("mouseover", () => {
+            if (selectedLayer !== layer) {
+              layer.setStyle({ weight: 2.8, fillOpacity: Math.min(0.95, fillOpacity + 0.25) });
+            }
+          });
+          layer.on("mouseout", () => {
+            if (selectedLayer !== layer && puppetLayer) {
+              puppetLayer.resetStyle(layer);
+            }
+          });
+          layer.on("click", () => {
+            selectPolity(polityObj, layer, false);
+          });
+        }
+      }
+    ).addTo(map);
+
+    if (puppetLayer.bringToFront) puppetLayer.bringToFront();
+    if (provinceLayer && showProvinces && provinceLayer.bringToFront) provinceLayer.bringToFront();
+    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 国家・部族`;
+  }
+
+  // 勢力選択
+  function selectPolity(polity, clickedLayer, flyTo) {
+    if (selectedLayer) {
+      if (geoJsonLayer && geoJsonLayer.hasLayer(selectedLayer)) {
+        geoJsonLayer.resetStyle(selectedLayer);
+      } else if (puppetLayer && puppetLayer.hasLayer(selectedLayer)) {
+        puppetLayer.resetStyle(selectedLayer);
+      }
+    }
+    const targetLayer = clickedLayer || polity.layers[0];
+    selectedLayer = targetLayer;
+    if (targetLayer) {
+      targetLayer.setStyle({
+        color: "#fff4c2",
+        weight: 3.2,
+        dashArray: null,
+        fillOpacity: Math.min(0.92, fillOpacity + 0.25)
+      });
+      if (targetLayer.bringToFront) targetLayer.bringToFront();
+
+      if (flyTo && targetLayer.getBounds) {
+        const bounds = targetLayer.getBounds();
+        if (bounds.isValid()) {
+          map.flyToBounds(bounds, { maxZoom: 6, padding: [40, 40], duration: 0.7 });
+        }
+      }
+    }
+
+    const isTribal = polity.precision <= 1;
+    detailBadge.textContent = isTribal ? "🏕️ 部族・民族・文化圏" : "👑 国家・帝国";
+    detailTitle.textContent = polity.displayName;
+    detailSub.textContent = polity.jpName ? `原データ表記: ${polity.rawName}` : `歴史地図データ名（英語）`;
+
+    detailProps.innerHTML = "";
+    const props = [];
+    props.push(`表示年: ${formatYear(currentYear)}`);
+    if (polity.capital) props.push(`首都: ${polity.capital}`);
+    if (polity.subjectJp && polity.subjectJp !== polity.displayName) {
+      props.push(`上位支配: ${polity.subjectJp}`);
+    }
+    if (polity.partOf && polity.partOf !== polity.rawName) {
+      props.push(`文化・民族グループ: ${polity.partOf}`);
+    }
+    props.push(isTribal ? "境界: 緩やかな勢力圏" : "境界: 明確な国境");
+
+    props.forEach((text) => {
+      const span = document.createElement("span");
+      span.className = "prop-chip";
+      span.textContent = text;
+      detailProps.appendChild(span);
+    });
+
+    detailDesc.textContent =
+      polity.desc ||
+      `${formatYear(currentYear)}の地図に記録されている勢力・地域（${polity.displayName}）だよ。下のWikipediaリンクから詳しい歴史をすぐ調べられる！`;
+
+    const jpQuery = encodeURIComponent(polity.jpName || polity.rawName);
+    const enQuery = encodeURIComponent(polity.rawName);
+    detailLinks.innerHTML = `
+      <a class="wiki-link" href="https://ja.wikipedia.org/w/index.php?search=${jpQuery}" target="_blank" rel="noopener noreferrer">📖 日本語Wikipediaで調べる</a>
+      <a class="wiki-link" href="https://en.wikipedia.org/w/index.php?search=${enQuery}" target="_blank" rel="noopener noreferrer">🌐 英語Wiki</a>
+    `;
+
+    polityList.querySelectorAll(".list-item").forEach((el) => {
+      el.classList.toggle("active", el.dataset.key === polity.key);
+    });
+  }
+
+  // 右パネルの全勢力リスト
+  function renderPolityList() {
+    const q = politySearch.value.trim().toLowerCase();
+    const filtered = q
+      ? currentPolities.filter(
+          (p) =>
+            p.displayName.toLowerCase().includes(q) ||
+            p.rawName.toLowerCase().includes(q) ||
+            (p.subjectJp || "").toLowerCase().includes(q) ||
+            p.partOf.toLowerCase().includes(q)
+        )
+      : currentPolities;
+
+    polityListCount.textContent = `${filtered.length} / ${currentPolities.length}`;
+    polityList.innerHTML = "";
+
+    if (filtered.length === 0) {
+      polityList.innerHTML = `<p class="empty-note">見つからなかったよ。日本語でも英語でも検索できるよ！</p>`;
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((polity) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "list-item";
+      btn.dataset.key = polity.key;
+      const typeMark = polity.precision <= 1 ? "部族圏" : "国家";
+      btn.innerHTML = `
+        <span class="color-dot" style="background:${polity.color}"></span>
+        <span class="list-item-name" title="${polity.displayName} (${polity.rawName})">${polity.displayName}</span>
+        <span class="list-item-sub">${typeMark}</span>
+      `;
+      btn.addEventListener("click", () => selectPolity(polity, null, true));
+      fragment.appendChild(btn);
+    });
+    polityList.appendChild(fragment);
+  }
+
+  // 歴史イベント表示
+  function renderEventsForYear(year) {
+    eventMarkersLayer.clearLayers();
+    const windowRange = year < -1000 ? 450 : year < 0 ? 180 : year < 1886 ? 90 : 12;
+    const nearby = window.HISTORICAL_EVENTS.filter((ev) => Math.abs(ev.year - year) <= windowRange).sort(
+      (a, b) => Math.abs(a.year - year) - Math.abs(b.year - year)
+    );
+
+    eventCount.textContent = String(nearby.length);
+    eventList.innerHTML = "";
+
+    if (nearby.length === 0) {
+      eventList.innerHTML = `<p class="empty-note">この前後には登録イベントなし（スライダーを動かしてみて！）</p>`;
+      return;
+    }
+
+    nearby.forEach((ev) => {
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="event-pin-icon" title="${ev.title}">${ev.icon}</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
+      });
+      const marker = L.marker([ev.lat, ev.lng], { icon }).addTo(eventMarkersLayer);
+      marker.on("click", () => showEventDetail(ev, false));
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "list-item";
+      btn.innerHTML = `
+        <span>${ev.icon}</span>
+        <span class="list-item-name">${ev.title}</span>
+        <span class="list-item-sub">${formatYear(ev.year)}</span>
+      `;
+      btn.addEventListener("click", () => showEventDetail(ev, true));
+      eventList.appendChild(btn);
+    });
+  }
+
+  function showEventDetail(ev, flyTo) {
+    if (flyTo) {
+      map.flyTo([ev.lat, ev.lng], Math.max(map.getZoom(), 5), { duration: 0.7 });
+    }
+    detailBadge.textContent = `${ev.icon} 歴史イベント`;
+    detailTitle.textContent = ev.title;
+    detailSub.textContent = `時期: ${formatYear(ev.year)}`;
+    detailProps.innerHTML = "";
+    detailDesc.textContent = ev.desc;
+    const q = encodeURIComponent(ev.title);
+    detailLinks.innerHTML = `
+      <a class="wiki-link" href="https://ja.wikipedia.org/w/index.php?search=${q}" target="_blank" rel="noopener noreferrer">📖 Wikipediaで詳しく見る</a>
+    `;
+  }
+
+  // 年を設定（BC3000〜1885は10年刻み、1886〜2026は1年刻み！）
+  async function setYear(year, immediate = false) {
+    let target = Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.round(year)));
+    if (target < CSHAPES_START_YEAR) {
+      target = Math.round(target / 10) * 10;
+      if (target >= CSHAPES_START_YEAR) target = 1880;
+    }
+    currentYear = target;
+    yearSlider.value = String(currentYear);
+    currentYearBadge.textContent = formatYear(currentYear);
+
+    // 下の目盛りハイライト
+    let nearestBtn = null;
+    let minBtnDiff = Infinity;
+    snapshotMarkers.querySelectorAll(".snap-btn").forEach((btn) => {
+      const diff = Math.abs(Number(btn.dataset.year) - currentYear);
+      if (diff < minBtnDiff) {
+        minBtnDiff = diff;
+        nearestBtn = btn;
+      }
+      btn.classList.remove("active");
+    });
+    if (nearestBtn) nearestBtn.classList.add("active");
+
+    // イベント更新
+    renderEventsForYear(currentYear);
+
+    // ===== 1886年〜2026年：CShapes 2.0 1年刻みローカル精密データ =====
+    if (currentYear >= CSHAPES_START_YEAR && Array.isArray(window.CSHAPES_FEATURES)) {
+      const effectiveYear = Math.min(CSHAPES_MAX_YEAR, currentYear);
+      const sourceKey = `cs:${currentYear}`;
+      snapshotChip.textContent =
+        currentYear <= CSHAPES_MAX_YEAR
+          ? `CShapes 2.0（${currentYear}年・1年刻み精密国境）`
+          : `CShapes 2.0 最新国境ベース（${currentYear}年表示）`;
+      eraNote.textContent =
+        currentYear < 1914
+          ? "帝国主義・日清/日露戦争・列強の時代（1年ごとに国境変化！）"
+          : currentYear <= 1945
+          ? "二つの世界大戦と激動の20世紀前半（1年ごとに国境変化！）"
+          : currentYear <= 1991
+          ? "冷戦・植民地独立ラッシュ・ソ連崩壊へ（1年ごとに国境変化！）"
+          : "現代の国際秩序（ソ連崩壊後〜2026年）";
+
+      if (loadedSourceKey === sourceKey) return;
+      loadedSourceKey = sourceKey;
+      const geojson = buildCShapesGeoJson(effectiveYear);
+      renderGeoJson(geojson);
+      return;
+    }
+
+    // ===== BC3000〜1885年：historical-basemaps + overrides.js =====
+    const snap = findNearestPreModernSnapshot(currentYear);
+    currentSnap = snap;
+    const sourceKey = `hb:${snap.file}:${currentYear}`;
+    snapshotChip.textContent = `精密地図: ${snap.label}（年代補正つき）`;
+    eraNote.textContent = snap.note;
+
+    if (loadedSourceKey === sourceKey) return;
+
+    const loadTask = async () => {
+      const myToken = ++fetchToken;
+      const alreadyCached = geoJsonCache.has(snap.file);
+      if (!alreadyCached) {
+        loadingText.textContent = `${snap.label} の精密地図データを読み込み中...`;
+        loadingPill.classList.remove("hidden");
+      }
+      try {
+        const data = await fetchHistoricalBasemap(snap.file);
+        if (myToken !== fetchToken) return;
+        loadedSourceKey = sourceKey;
+        renderGeoJson(data);
+      } catch (err) {
+        if (myToken !== fetchToken) return;
+        polityCountChip.textContent = "読み込み失敗（ネット接続を確認してね）";
+        detailBadge.textContent = "⚠️ 読み込みエラー";
+        detailTitle.textContent = "歴史地図データを取得できなかったよ";
+        detailSub.textContent = String(err.message || err);
+        detailDesc.textContent = "ネットに繋がっているか確認して、ページを再読み込み（F5）してみてね。";
+      } finally {
+        if (myToken === fetchToken) {
+          loadingPill.classList.add("hidden");
+        }
+      }
+    };
+
+    if (debounceTimer) clearTimeout(debounceTimer);
+    if (immediate || geoJsonCache.has(snap.file)) {
+      loadTask();
+    } else {
+      debounceTimer = setTimeout(loadTask, 80);
+    }
+  }
+
+  // 前後の時代スナップショットへジャンプ
+  function jumpSnapshot(delta) {
+    stopPlayback();
+    const allYears = [
+      ...preModernSnapshots.map((s) => s.year),
+      1886, 1895, 1900, 1910, 1914, 1920, 1938, 1945, 1960, 1991, 2000, 2026
+    ];
+    if (delta > 0) {
+      const next = allYears.find((y) => y > currentYear);
+      setYear(next !== undefined ? next : MAX_YEAR, true);
+    } else {
+      const prev = [...allYears].reverse().find((y) => y < currentYear);
+      setYear(prev !== undefined ? prev : MIN_YEAR, true);
+    }
+  }
+
+  // 自動再生（1886年以降は1年ごとにタイムラプス！それ以前は時代順！）
+  function stopPlayback() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+    }
+    btnPlay.textContent = "▶ 再生";
+  }
+
+  function togglePlayback() {
+    if (playTimer) {
+      stopPlayback();
+      return;
+    }
+    btnPlay.textContent = "⏸ 停止";
+    const stepPlay = () => {
+      if (currentYear >= CSHAPES_START_YEAR) {
+        const next = currentYear >= MAX_YEAR ? CSHAPES_START_YEAR : currentYear + 1;
+        setYear(next, true);
+      } else {
+        const idx = preModernSnapshots.findIndex((s) => s.file === currentSnap.file);
+        if (idx < preModernSnapshots.length - 1) {
+          setYear(preModernSnapshots[idx + 1].year, true);
+        } else {
+          setYear(CSHAPES_START_YEAR, true);
+        }
+      }
+    };
+    playTimer = setInterval(stepPlay, currentYear >= CSHAPES_START_YEAR ? 800 : 2800);
+  }
+
+  // イベントリスナー
+  yearSlider.addEventListener("input", (e) => {
+    stopPlayback();
+    setYear(Number(e.target.value), false);
+  });
+
+  btnMinus10.addEventListener("click", () => {
+    stopPlayback();
+    setYear(currentYear - 10, true);
+  });
+
+  btnPlus10.addEventListener("click", () => {
+    stopPlayback();
+    setYear(currentYear + 10, true);
+  });
+
+  btnMinus1.addEventListener("click", () => {
+    stopPlayback();
+    const next = currentYear <= CSHAPES_START_YEAR ? currentYear - 10 : currentYear - 1;
+    setYear(next, true);
+  });
+
+  btnPlus1.addEventListener("click", () => {
+    stopPlayback();
+    const next = currentYear < CSHAPES_START_YEAR ? Math.max(CSHAPES_START_YEAR, currentYear + 10) : currentYear + 1;
+    setYear(next, true);
+  });
+
+  btnPrevSnap.addEventListener("click", () => jumpSnapshot(-1));
+  btnNextSnap.addEventListener("click", () => jumpSnapshot(1));
+  btnPlay.addEventListener("click", togglePlayback);
+
+  basemapSelect.addEventListener("change", (e) => {
+    const key = e.target.value;
+    if (activeBaseLayer) map.removeLayer(activeBaseLayer);
+    activeBaseLayer = baseLayers[key].addTo(map);
+    if (geoJsonLayer && geoJsonLayer.bringToFront) geoJsonLayer.bringToFront();
+    if (puppetLayer && puppetLayer.bringToFront) puppetLayer.bringToFront();
+  });
+
+  if (provinceCheckbox) {
+    provinceCheckbox.addEventListener("change", (e) => {
+      showProvinces = e.target.checked;
+      if (!provinceLayer) return;
+      if (showProvinces) {
+        provinceLayer.addTo(map);
+        provinceLayer.setStyle(() => getProvinceLineStyle());
+        if (provinceLayer.bringToFront) provinceLayer.bringToFront();
+      } else {
+        map.removeLayer(provinceLayer);
+      }
+    });
+  }
+
+  if (wartimeCheckbox) {
+    wartimeCheckbox.addEventListener("change", (e) => {
+      showWartime = e.target.checked;
+      loadedSourceKey = null;
+      setYear(currentYear, true);
+    });
+  }
+
+  opacitySlider.addEventListener("input", (e) => {
+    fillOpacity = Number(e.target.value) / 100;
+    if (geoJsonLayer) {
+      geoJsonLayer.setStyle((feature) => getFeatureStyle(feature));
+    }
+    if (puppetLayer) {
+      puppetLayer.setStyle((feat) => {
+        const p = feat.properties;
+        const color = getAssignedColor(canonicalColorKey(p.patron, currentYear));
+        const isSubBorder = p.kind === "puppet";
+        return {
+          fillColor: color,
+          fillOpacity: Math.min(0.88, fillOpacity + 0.1),
+          color: isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)",
+          weight: isSubBorder ? 1.8 : 1.3,
+          dashArray: isSubBorder ? "5 3" : null
+        };
+      });
+    }
+  });
+
+  politySearch.addEventListener("input", renderPolityList);
+
+  // 初期化
+  initWorldProvincesLayer();
+  initSnapshotButtons();
+  setYear(-3000, true);
+})();
