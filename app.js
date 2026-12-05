@@ -881,11 +881,15 @@
       return false;
     }
 
-    // 独自プロヴィンス（戦国七雄・秦統一・三国志）を表示する年代は、下の元データ側中国勢力を隠して二重かぶりを完全防止！
+    // 独自プロヴィンス（殷・西周・春秋・戦国七雄・秦統一・三国志）を表示する年代は、下の元データ側中国勢力を隠して二重かぶりを完全防止！
     const lowRaw = stripDiacritics(rawName).toLowerCase();
-    if (year >= -400 && year <= -210) {
+    if (year >= -1600 && year <= -210) {
       if (
+        lowRaw.includes("shang") ||
         lowRaw.includes("zhou") ||
+        lowRaw === "zhoa" ||
+        lowRaw === "sinic" ||
+        lowRaw === "wu" ||
         lowRaw === "qin" ||
         lowRaw === "qin empire" ||
         lowRaw === "han" ||
