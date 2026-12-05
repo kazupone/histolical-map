@@ -71,6 +71,7 @@ window.POLITY_JP_DICT = {
   "Valdivia": "バルディビア文明（南米）",
   "Namazga": "ナマズガ文明（中央アジア）",
   "Bosporian Kingdom": "ボスポロス王国",
+  "Ryazan": { jp: "リャザン公国", desc: "中世ロシアの公国。13〜14世紀はキプチャク・ハン国の宗主権下に置かれた。" },
   "Mauretania": "マウレタニア王国",
   "Zhangzhung Kingdom": "シャンシュン王国（古代チベット）",
   "Satavahanihara": "サータヴァーハナ朝（インド）",

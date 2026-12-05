@@ -661,6 +661,9 @@
     if (lower.includes("bulgar")) return "Bulgaria";
     if (lower.includes("hungar") || lower.includes("magyar")) return "Hungary";
     if (lower.includes("poland") || lower.includes("polish")) return "Poland";
+    if (lower.includes("golden horde") || lower.includes("kipchak")) return "Golden Horde";
+    if (lower.includes("ilkhan")) return "Ilkhanate";
+    if (lower.includes("chagatai")) return "Chagatai Khanate";
     if (lower === "siam" || lower === "thailand") return "Thailand";
     if (lower.includes("ethiopia") || lower.includes("abyssinia")) return "Ethiopia";
     if (lower === "rumania" || lower === "romania") return "Romania";
@@ -725,7 +728,9 @@
       ? window.applyCustomOverrides(rawName, rawSubject, year)
       : null;
 
-    const rawEffSubject = (custom && custom.overrideSubject) || rawSubject || rawName;
+    const rawEffSubject =
+      (custom && custom.overrideSubject) ||
+      (/golden horde|ilkhan|chagatai/i.test(rawName) ? rawName : (rawSubject || rawName));
     const effectiveSubject = canonicalColorKey(rawEffSubject, year);
 
     if (custom) {
@@ -846,6 +851,7 @@
 
   // ポリゴンスタイル（同じ国・支配勢力に属する全ポリゴンで色・不透明度・枠線を100%統一）
   let currentGroupMaxPrecision = new Map();
+  let currentDisplayNameColorKey = new Map();
 
   function getFeatureStyle(feature) {
     const p = feature.properties || {};
@@ -861,7 +867,7 @@
     }
 
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), currentYear);
-    const colorKey = resolved.effectiveSubject || rawName;
+    const colorKey = currentDisplayNameColorKey.get(resolved.displayName) || resolved.effectiveSubject || rawName;
     const rawPrecision = Number(p.BORDERPRECISION || 1);
     const precision = currentGroupMaxPrecision.get(colorKey) || rawPrecision;
     const isTribal = precision <= 1;
@@ -1054,17 +1060,24 @@
     const activePuppetFeatures = getActivePuppetFeatures(currentYear);
     // 同じ国・支配勢力に属する全ポリゴンで最大BORDERPRECISIONを共有（片側だけ薄く点線になる問題を完全防止）
     currentGroupMaxPrecision = new Map();
+    // 同じ日本語名になった同一国同士は同じcolorKeyに統一（同名異色・二重表示を全時代で構造的に防止！）
+    const displayNameColorKey = new Map();
     for (const f of filteredFeatures) {
       const fp = f.properties || {};
       const rName = (fp.NAME || fp.SUBJECTO || fp.PARTOF || "").trim();
       if (!rName) continue;
       const res = resolvePolityInfo(rName, (fp.SUBJECTO || "").trim(), currentYear);
       const cKey = res.effectiveSubject || rName;
+      if (!displayNameColorKey.has(res.displayName)) {
+        displayNameColorKey.set(res.displayName, cKey);
+      }
+      const unifiedKey = displayNameColorKey.get(res.displayName);
       const prec = Number(fp.BORDERPRECISION || 1);
-      if (prec > (currentGroupMaxPrecision.get(cKey) || 0)) {
-        currentGroupMaxPrecision.set(cKey, prec);
+      if (prec > (currentGroupMaxPrecision.get(unifiedKey) || 0)) {
+        currentGroupMaxPrecision.set(unifiedKey, prec);
       }
     }
+    currentDisplayNameColorKey = displayNameColorKey;
 
     // 描画前にグラフ彩色を実行（優先度1: 傀儡は宗主国と同色 / 優先度2: 隣接国は別色）
     buildGraphColorMap(filteredFeatures, activePuppetFeatures, currentYear);
@@ -1085,7 +1098,7 @@
         const resolved = resolvePolityInfo(rawName, rawSubject, currentYear);
         const displayName = resolved.displayName;
         const subject = resolved.effectiveSubject;
-        const colorKey = subject || rawName;
+        const colorKey = currentDisplayNameColorKey.get(displayName) || subject || rawName;
         const color = getAssignedColor(colorKey);
 
         // 上位支配国の日本語名
