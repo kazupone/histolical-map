@@ -43,6 +43,13 @@ window.YEARLY_NAME_RULES = [
     ]
   },
   {
+    match: ["Korea", "Joseon", "Choson", "Kingdom of Joseon", "Korean Empire"],
+    ranges: [
+      { from: 1392, to: 1896, jp: "朝鮮王朝（李氏朝鮮）", desc: "李成桂が建国し約500年続いた朝鮮半島の王朝。ハングル創製や儒教文化が花開いた。" },
+      { from: 1897, to: 1909, jp: "大韓帝国", desc: "日清戦争後に高宗が国号を改めた帝国。1910年の韓国併合により大日本帝国へ編入された。" }
+    ]
+  },
+  {
     match: ["China", "Ming", "Ming Empire", "Ming Dynasty", "Qing", "Qing Empire", "Qing Dynasty", "Republic of China", "People's Republic of China"],
     ranges: [
       { from: 1368, to: 1643, jp: "明帝国", desc: "漢民族による統一王朝。紫禁城・万里の長城の改修や鄭和の大航海で知られる。" },

@@ -264,7 +264,8 @@
     "Med_Song": "#0284c7",      // 宋・南唐（青磁ブルー）
     "Med_Xia": "#d97706",       // 西夏（琥珀オレンジ）
     "Med_Jin": "#b45309",       // 金王朝（ブロンズ金）
-    "Med_Dali": "#65a30d"       // 南詔・大理（オリーブ緑）
+    "Med_Dali": "#65a30d",      // 南詔・大理（オリーブ緑）
+    "Ming": "#c2410c"           // 明帝国（朱色・煉瓦紅）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -942,6 +943,22 @@
       }
       // 1240〜1360年は独自ポリゴンでモンゴル華北・元朝を描くため、元データのYuan/Mongol重複を除外（西方のイルハン・キプチャク・チャガタイは残す）
       if (year >= 1240 && (lowRaw.includes("yuan") || lowRaw === "mongol empire" || lowRaw === "mongols" || lowRaw === "khanate of the great khan")) {
+        return false;
+      }
+    }
+    // 独自高精細・近世近代中国（1370〜1885：明→明清交代→清最大版図→1886 CShapes完全接続）を表示する年代は、下の元データ重複を除外！
+    if (year >= 1370 && year <= 1885) {
+      if (
+        lowRaw === "ming" || lowRaw === "ming empire" || lowRaw === "ming dynasty" ||
+        lowRaw === "qing" || lowRaw === "qing empire" || lowRaw === "qing dynasty" ||
+        lowRaw === "china" || lowRaw === "manchu" || lowRaw === "later jin" ||
+        lowRaw === "northern yuan" || lowRaw === "oirat" || lowRaw === "oirats" ||
+        lowRaw === "dzungar" || lowRaw === "dzungar khanate" || lowRaw === "zungar" ||
+        lowRaw === "khalkha" || lowRaw === "mongolia" || lowRaw === "mongols" ||
+        lowRaw === "tungning" || lowRaw === "kingdom of tungning" || lowRaw === "southern ming" ||
+        (year >= 1720 && (lowRaw === "tibet" || lowRaw === "tibetan")) ||
+        (year >= 1660 && lowRaw === "taiwan")
+      ) {
         return false;
       }
     }
