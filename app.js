@@ -882,9 +882,9 @@
 
     return {
       fillColor: getAssignedColor(colorKey),
-      fillOpacity: isTribal ? fillOpacity * 0.82 : fillOpacity,
-      color: isTribal ? "rgba(255, 255, 255, 0.42)" : "rgba(255, 245, 215, 0.72)",
-      weight: isTribal ? 0.9 : 1.3,
+      fillOpacity: isTribal ? Math.max(0.10, fillOpacity * 0.34) : fillOpacity,
+      color: isTribal ? "rgba(255, 255, 255, 0.36)" : "rgba(255, 245, 215, 0.72)",
+      weight: isTribal ? 0.8 : 1.3,
       dashArray: isTribal ? "4 4" : null
     };
   }
@@ -1212,9 +1212,9 @@
           const isCulture = p.kind === "culture";
           return {
             fillColor: color,
-            fillOpacity: isCulture ? Math.max(0.24, fillOpacity * 0.56) : Math.min(0.88, fillOpacity + 0.1),
-            color: isCulture ? "rgba(255, 255, 255, 0.72)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
-            weight: isCulture ? 1.2 : (isSubBorder ? 1.8 : 1.3),
+            fillOpacity: isCulture ? Math.max(0.12, fillOpacity * 0.32) : Math.min(0.88, fillOpacity + 0.1),
+            color: isCulture ? "rgba(255, 255, 255, 0.45)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
+            weight: isCulture ? 0.9 : (isSubBorder ? 1.8 : 1.3),
             dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
           };
         },
@@ -1656,12 +1656,13 @@
         const p = feat.properties;
         const color = getAssignedColor(canonicalColorKey(p.patron, currentYear));
         const isSubBorder = p.kind === "puppet";
+        const isCulture = p.kind === "culture";
         return {
           fillColor: color,
-          fillOpacity: Math.min(0.88, fillOpacity + 0.1),
-          color: isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)",
-          weight: isSubBorder ? 1.8 : 1.3,
-          dashArray: isSubBorder ? "5 3" : null
+          fillOpacity: isCulture ? Math.max(0.12, fillOpacity * 0.32) : Math.min(0.88, fillOpacity + 0.1),
+          color: isCulture ? "rgba(255, 255, 255, 0.45)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
+          weight: isCulture ? 0.9 : (isSubBorder ? 1.8 : 1.3),
+          dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
         };
       });
     }
