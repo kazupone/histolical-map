@@ -272,7 +272,12 @@
     "WE_Seleucid": "#0d9488",   // セレウコス朝（ティール）
     "WE_Umayyad": "#15803d",    // ウマイヤ朝・後ウマイヤ朝（イスラーム緑）
     "WE_Abbasid": "#0f766e",    // アッバース朝（深緑ティール）
-    "WE_Seljuk": "#0284c7"      // セルジューク朝（セルジューク・ブルー）
+    "WE_Seljuk": "#0284c7",     // セルジューク朝（セルジューク・ブルー）
+    // 日本史の周辺独自勢力（日本＝ローズ紅 #e11d48 と明確に区別）
+    "JP_Ainu": "#0d9488",       // 続縄文・擦文・アイヌモシリ（北方ティール）
+    "JP_Emishi": "#2563eb",     // 蝦夷（東北ブルー）
+    "JP_Hayato": "#d97706",     // 隼人（南九州アンバー）
+    "JP_Ryukyu": "#9333ea"      // 琉球王国（ロイヤル紫）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -990,6 +995,18 @@
         lowRaw === "tungning" || lowRaw === "kingdom of tungning" || lowRaw === "southern ming" ||
         (year >= 1720 && (lowRaw === "tibet" || lowRaw === "tibetan" || lowRaw === "tibetan empire")) ||
         (year >= 1660 && (lowRaw === "taiwan" || lowRaw === "dutch formosa" || lowRaw === "middag kingdom"))
+      ) {
+        return false;
+      }
+    }
+
+    // 独自高精細・日本全時代（BC3000〜1885：47都道府県ベース＆1886 CShapes完全接続）を表示するため、下の元データ側日本勢力を除外！
+    if (year >= -3000 && year <= 1885) {
+      if (
+        lowRaw.includes("japan") || lowRaw.includes("yamato") || lowRaw.includes("tokugawa") ||
+        lowRaw.includes("kamakura") || lowRaw.includes("ashikaga") || lowRaw.includes("jomon") ||
+        lowRaw.includes("yayoi") || lowRaw.includes("ainu") || lowRaw.includes("emishi") ||
+        lowRaw.includes("ryukyu") || lowRaw.includes("satsumon") || lowRaw === "ezo"
       ) {
         return false;
       }
