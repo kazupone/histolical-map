@@ -856,7 +856,7 @@
     return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(str || ""));
   }
 
-  // 地図に表示すべき「明確な国家・文明」かどうか判定（部族・民族・数字ゴミ・未翻訳英語を除外）
+  // 地図に表示すべき「明確な国家・文明」かどうか判定（BORDERPRECISIONに関係なく、日本語化された国家・文明は全部表示！部族・ゴミ・未翻訳だけ除外）
   function shouldDisplayFeature(p, year) {
     // 1. ゴミデータ除外（NAME が空、数字だけ、true/false など）
     const rawName = (p.NAME || "").trim();
@@ -869,25 +869,18 @@
       return true;
     }
 
-    // 3. 普通名詞（狩猟採集民・遊牧民など）は除外
+    // 3. 普通名詞（狩猟採集民・遊牧民・〜土器文化など）は除外
     if (isGenericNonProperName(rawName, p.BORDERPRECISION)) {
       return false;
     }
 
-    // 4. 部族・民族圏（BORDERPRECISION <= 1）は基本非表示。ただし古代の著名文明だけは残す
-    const precision = Number(p.BORDERPRECISION || 1);
-    const low = stripDiacritics(rawName).toLowerCase();
-    const isAncientCiv = ANCIENT_CIVILIZATION_ALLOW.some((k) => low.includes(k));
-    if (precision < 2 && !isAncientCiv) {
-      return false;
-    }
-
-    // 5. 日本語名に変換できた国家・文明のみ表示（アボリジニ小部族・北米小部族・未翻訳を完全除外）
+    // 4. 日本語名に変換できた国家・文明は BORDERPRECISION に関係なく全部表示！
+    //    （未登録のアボリジニ小部族・北米小部族・英語残りだけを除外）
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), year);
     if (!hasJapaneseText(resolved.displayName)) {
       return false;
     }
-    // 変換結果が「〜諸部族」「〜族」「〜諸民族」のような部族・民族名になった場合も除外（国・文明のみ）
+    // 部族・民族・先住民カテゴリは非表示（国家・文明のみ）
     if (/(諸部族|諸民族|先住民|文化圏|族)$/.test(resolved.displayName)) {
       return false;
     }
