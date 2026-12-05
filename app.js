@@ -277,7 +277,9 @@
     "JP_Ainu": "#0d9488",       // 続縄文・擦文・アイヌモシリ（北方ティール）
     "JP_Emishi": "#2563eb",     // 蝦夷（東北ブルー）
     "JP_Hayato": "#d97706",     // 隼人（南九州アンバー）
-    "JP_Ryukyu": "#9333ea"      // 琉球王国（ロイヤル紫）
+    "JP_Ryukyu": "#9333ea",     // 琉球王国（ロイヤル紫）
+    "JP_Jomon": "#84a98c",      // 縄文文化圏（落ち着いたアースグリーン・国家成立前）
+    "JP_Yayoi": "#f472b6"       // 弥生文化圏・倭国（淡い桜ピンク・小国分立期）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -1207,12 +1209,13 @@
           // ルール優先度1：傀儡政権・占領地は必ず宗主国と同じ色！軍閥・共産党は隣接国と違う独立色！
           const color = getAssignedColor(canonicalColorKey(p.patron, year));
           const isSubBorder = p.kind === "puppet";
+          const isCulture = p.kind === "culture";
           return {
             fillColor: color,
-            fillOpacity: Math.min(0.88, fillOpacity + 0.1),
-            color: isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)",
-            weight: isSubBorder ? 1.8 : 1.3,
-            dashArray: isSubBorder ? "5 3" : null
+            fillOpacity: isCulture ? Math.max(0.24, fillOpacity * 0.56) : Math.min(0.88, fillOpacity + 0.1),
+            color: isCulture ? "rgba(255, 255, 255, 0.72)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
+            weight: isCulture ? 1.2 : (isSubBorder ? 1.8 : 1.3),
+            dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
           };
         },
         onEachFeature: (feat, layer) => {
