@@ -572,6 +572,8 @@
     }
 
     if (jpPrefix || jpSuffix) {
+      // コア部分も英語のまま残る場合は未翻訳扱い（英字混じりの半端な訳を出さない）
+      if (/[A-Za-z]/.test(work)) return null;
       return { jp: `${jpPrefix}${work}${jpSuffix}`, desc: "" };
     }
     return null;
@@ -840,6 +842,58 @@
       }));
   }
 
+  // 古代の四大文明など、BORDERPRECISION=1でも必ず表示したい著名文明リスト
+  const ANCIENT_CIVILIZATION_ALLOW = [
+    "sumer", "egypt", "old kingdom", "middle kingdom", "new kingdom",
+    "indus", "harappan", "xia", "shang", "zhou", "elam", "akkad",
+    "babylon", "assyria", "hittite", "minoan", "mycenaean", "olmec",
+    "maya", "teotihuacan", "kush", "nubia", "phoenicia", "carthage",
+    "japan", "yamato", "gojoseon", "persia", "media", "greece", "rome"
+  ];
+
+  // 英語文字が残っていないか（日本語化完了しているか）チェック
+  function hasJapaneseText(str) {
+    return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(str || ""));
+  }
+
+  // 地図に表示すべき「明確な国家・文明」かどうか判定（部族・民族・数字ゴミ・未翻訳英語を除外）
+  function shouldDisplayFeature(p, year) {
+    // 1. ゴミデータ除外（NAME が空、数字だけ、true/false など）
+    const rawName = (p.NAME || "").trim();
+    if (!rawName || /^\d+$/.test(rawName) || /^(true|false|null|none|undefined)$/i.test(rawName)) {
+      return false;
+    }
+
+    // 2. CShapes（1886年以降）は全252カ国が国家かつ100%日本語化済みなのでそのまま表示
+    if (year >= CSHAPES_START_YEAR) {
+      return true;
+    }
+
+    // 3. 普通名詞（狩猟採集民・遊牧民など）は除外
+    if (isGenericNonProperName(rawName, p.BORDERPRECISION)) {
+      return false;
+    }
+
+    // 4. 部族・民族圏（BORDERPRECISION <= 1）は基本非表示。ただし古代の著名文明だけは残す
+    const precision = Number(p.BORDERPRECISION || 1);
+    const low = stripDiacritics(rawName).toLowerCase();
+    const isAncientCiv = ANCIENT_CIVILIZATION_ALLOW.some((k) => low.includes(k));
+    if (precision < 2 && !isAncientCiv) {
+      return false;
+    }
+
+    // 5. 日本語名に変換できた国家・文明のみ表示（アボリジニ小部族・北米小部族・未翻訳を完全除外）
+    const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), year);
+    if (!hasJapaneseText(resolved.displayName)) {
+      return false;
+    }
+    // 変換結果が「〜諸部族」「〜族」「〜諸民族」のような部族・民族名になった場合も除外（国・文明のみ）
+    if (/(諸部族|諸民族|先住民|文化圏|族)$/.test(resolved.displayName)) {
+      return false;
+    }
+    return true;
+  }
+
   // ポリゴン描画
   function renderGeoJson(geojson) {
     if (geoJsonLayer) {
@@ -848,31 +902,27 @@
     }
     selectedLayer = null;
 
+    const filteredFeatures = (geojson.features || []).filter((f) =>
+      shouldDisplayFeature(f.properties || {}, currentYear)
+    );
+    const filteredGeoJson = { type: "FeatureCollection", features: filteredFeatures };
+
     const activePuppetFeatures = getActivePuppetFeatures(currentYear);
     // 描画前にグラフ彩色を実行（優先度1: 傀儡は宗主国と同色 / 優先度2: 隣接国は別色）
-    buildGraphColorMap(geojson.features || [], activePuppetFeatures, currentYear);
+    buildGraphColorMap(filteredFeatures, activePuppetFeatures, currentYear);
 
     const polityMap = new Map();
 
-    geoJsonLayer = L.geoJSON(geojson, {
-      filter: (feature) => {
-        const p = feature.properties || {};
-        const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
-        // 空欄や普通名詞（遊牧民・狩猟採集民など固有名詞なし）は地図に表示しない！
-        if (!rawName || isGenericNonProperName(rawName, p.BORDERPRECISION)) {
-          return false;
-        }
-        return true;
-      },
+    geoJsonLayer = L.geoJSON(filteredGeoJson, {
       style: (feature) => getFeatureStyle(feature),
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
-        const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
+        const rawName = (p.NAME || "").trim();
 
         const rawSubject = (p.SUBJECTO || "").trim();
         const partOf = (p.PARTOF || "").trim();
         const capital = (p.CAP || "").trim();
-        const precision = Number(p.BORDERPRECISION || 1);
+        const precision = Number(p.BORDERPRECISION || 2);
         const resolved = resolvePolityInfo(rawName, rawSubject, currentYear);
         const displayName = resolved.displayName;
         const subject = resolved.effectiveSubject;
@@ -889,10 +939,9 @@
         const subLine = resolved.jpName && resolved.jpName !== rawName
           ? `<span class="tooltip-sub">${rawName}</span>`
           : "";
-        const typeLabel = precision <= 1 ? "民族・部族圏" : "国家・勢力";
         const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
         layer.bindTooltip(
-          `${displayName}${subLine}<span class="tooltip-sub">${typeLabel}${subjText}</span>`,
+          `${displayName}${subLine}<span class="tooltip-sub">国家・文明${subjText}</span>`,
           { sticky: true, className: "polity-tooltip" }
         );
 
