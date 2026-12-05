@@ -14,67 +14,83 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="styles.css?v=93" />
+  <link rel="stylesheet" href="styles.css?v=100" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ヘッダー -->
-    <header class="top-bar">
-      <div class="brand">
-        <span class="brand-icon">🌍</span>
-        <div>
-          <h1>CHRONO ATLAS</h1>
-          <p class="subtitle">BC3000〜1885年（10年刻み）＋ 1886〜2026年（1年刻み・CShapes精密国境）</p>
-        </div>
-      </div>
-
-      <div class="header-controls">
-        <label class="province-toggle" title="世界中の州・省・県（4,596プロヴィンス）の境界線を表示">
-          <input id="province-checkbox" type="checkbox" checked />
-          <span>🗺️ プロヴィンス境界</span>
-        </label>
-
-        <label class="wartime-toggle" title="WW1(1914-1918) / WW2(1937-1944)の戦時領土拡大を反映">
-          <input id="wartime-checkbox" type="checkbox" checked />
-          <span>⚔️ 戦時領土拡大を反映</span>
-        </label>
-
-        <label class="basemap-picker" title="背景地図を切り替え">
-          <span>背景:</span>
-          <select id="basemap-select">
-            <option value="physical" selected>⛰️ リアル地形図（国境なし）</option>
-            <option value="dark">🌑 ダーク戦略マップ</option>
-            <option value="satellite">🛰️ 衛星写真</option>
-          </select>
-        </label>
-
-        <label class="opacity-control" title="領土の色の濃さ">
-          <span>領土濃さ</span>
-          <input id="opacity-slider" type="range" min="15" max="85" value="52" />
-        </label>
-
-        <button id="credits-btn" class="credits-btn" type="button" title="出典・参考文献・ライセンスを表示">
-          ⓘ 出典・参考文献
-        </button>
-      </div>
-    </header>
-
-    <!-- メインエリア -->
-    <main class="main-layout">
-      <!-- 左：Leaflet 精密世界地図 -->
+  <div class="app-shell gmap-shell">
+    <!-- フルスクリーン地図メイン -->
+    <main class="main-layout gmap-main">
       <section class="map-stage" aria-label="世界地図">
         <div id="map"></div>
 
-        <!-- 現在の年代バナー -->
-        <div class="era-banner">
-          <div class="era-year-badge" id="current-year-badge">紀元前 3000年</div>
-          <div class="era-info">
-            <div class="era-snapshot-row">
-              <span class="snapshot-chip" id="snapshot-chip">地図データ: BC 3000年</span>
-              <span class="polity-count-chip" id="polity-count-chip">読み込み中...</span>
+        <!-- 左上：Google Maps 風フローティングバー（年代ピル ＋ 右に検索バー） -->
+        <div class="gmap-top-left">
+          <div class="era-banner gmap-era-card">
+            <div class="era-year-badge" id="current-year-badge">紀元前 3000年</div>
+            <div class="era-info">
+              <div class="era-snapshot-row">
+                <span class="snapshot-chip" id="snapshot-chip">BC 3000年</span>
+                <span class="polity-count-chip" id="polity-count-chip">読み込み中...</span>
+              </div>
+              <p class="era-note" id="era-note">四大文明の誕生と世界各地の勢力圏</p>
             </div>
-            <p class="era-note" id="era-note">四大文明の誕生と世界各地の部族・文化圏</p>
           </div>
+
+          <!-- 年代のすぐ右：Google Maps 風 検索バー＆ドロップダウン候補 -->
+          <div class="gmap-search-wrap" id="gmap-search-wrap">
+            <div class="gmap-search-box">
+              <span class="gmap-search-icon" aria-hidden="true">🔍</span>
+              <input
+                id="polity-search"
+                class="gmap-search-input"
+                type="search"
+                autocomplete="off"
+                placeholder="国・王朝・帝国を検索（例: ローマ, 秦, フランク...）"
+              />
+              <span class="gmap-search-count" id="polity-list-count" title="現在の年の勢力数">0</span>
+            </div>
+            <div id="search-dropdown" class="gmap-search-dropdown hidden">
+              <div class="gmap-dropdown-header">
+                <span>👑 この時代の国家・王朝一覧</span>
+                <button id="search-dropdown-close" type="button" class="gmap-mini-close" aria-label="閉じる">✕</button>
+              </div>
+              <div id="polity-list" class="scroll-list gmap-dropdown-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右上：Google Maps 風フローティング・コントロールピル -->
+        <div class="gmap-top-right">
+          <label class="gmap-pill province-toggle" title="世界中の州・省・県（4,596プロヴィンス）の境界線を表示">
+            <input id="province-checkbox" type="checkbox" checked />
+            <span>🗺️ 省境</span>
+          </label>
+
+          <label class="gmap-pill wartime-toggle" title="WW1(1914-1918) / WW2(1937-1944)の戦時領土拡大を反映">
+            <input id="wartime-checkbox" type="checkbox" checked />
+            <span>⚔️ 戦時</span>
+          </label>
+
+          <label class="gmap-pill basemap-picker" title="背景地図を切り替え">
+            <select id="basemap-select">
+              <option value="physical" selected>⛰️ 地形図</option>
+              <option value="dark">🌑 ダーク</option>
+              <option value="satellite">🛰️ 衛星写真</option>
+            </select>
+          </label>
+
+          <label class="gmap-pill opacity-control" title="領土の色の濃さ">
+            <span>濃さ</span>
+            <input id="opacity-slider" type="range" min="15" max="85" value="52" />
+          </label>
+
+          <button id="drawer-toggle-btn" class="gmap-pill gmap-drawer-btn" type="button" title="詳細＆歴史イベントパネルを開閉">
+            📜 詳細・出来事
+          </button>
+
+          <button id="credits-btn" class="gmap-pill credits-btn" type="button" title="出典・参考文献・ライセンスを表示">
+            ⓘ 出典
+          </button>
         </div>
 
         <!-- ローディング表示 -->
@@ -83,24 +99,29 @@
           <span id="loading-text">歴史地図データを読み込み中...</span>
         </div>
 
-        <!-- 凡例 -->
-        <div class="map-legend">
-          <span><i class="line-solid"></i> 明確な国家・帝国</span>
-          <span><i class="line-dashed"></i> 部族・民族圏</span>
+        <!-- 左下：コンパクト凡例 -->
+        <div class="map-legend gmap-legend">
+          <span><i class="line-solid"></i> 国家・帝国</span>
+          <span><i class="line-dashed"></i> 緩やかな勢力圏</span>
           <span>📍 歴史イベント</span>
         </div>
       </section>
 
-      <!-- 右：詳細＆全勢力リストパネル -->
-      <aside class="side-panel" aria-label="詳細パネル">
+      <!-- 右：スライドイン詳細ドロワー（国クリック or ボタンで開閉・普段は地図100%表示！） -->
+      <aside class="side-panel gmap-drawer hidden" id="side-panel" aria-label="詳細パネル">
+        <div class="gmap-drawer-topbar">
+          <span class="gmap-drawer-brand">🌍 CHRONO ATLAS</span>
+          <button id="drawer-close-btn" class="gmap-mini-close" type="button" aria-label="詳細パネルを閉じる">✕</button>
+        </div>
+
         <!-- 選択中の勢力・イベント詳細 -->
         <div class="panel-card detail-card" id="detail-card">
           <div class="detail-badge" id="detail-badge">使い方</div>
-          <h2 id="detail-title">地図の国家や部族をクリック！</h2>
-          <p id="detail-sub" class="detail-sub">マウスホイールで拡大縮小、ドラッグで世界中を移動できるよ。</p>
+          <h2 id="detail-title">地図の国をクリック！</h2>
+          <p id="detail-sub" class="detail-sub">マウスホイールで拡大縮小、ドラッグで移動できるよ。</p>
           <div id="detail-props" class="detail-props"></div>
           <p id="detail-desc" class="detail-desc">
-            下のスライダーは<strong>10年刻み</strong>で動かせるよ。国家だけじゃなく、世界中の部族・民族（点線エリア）も含めて全部表示されるから、好きな地域を拡大して探してみて！
+            上の検索バーから国や王朝を探すか、地図上の国をクリックするとここに詳しい解説が表示されるよ。
           </p>
           <div id="detail-links" class="detail-links"></div>
         </div>
@@ -112,21 +133,6 @@
             <span class="count-pill" id="event-count">0</span>
           </div>
           <div id="event-list" class="scroll-list small-list"></div>
-        </div>
-
-        <!-- この時代の全勢力・部族リスト（検索つき） -->
-        <div class="panel-card polities-card">
-          <div class="card-header">
-            <h3>👑 世界中の国家・部族一覧</h3>
-            <span class="count-pill" id="polity-list-count">0</span>
-          </div>
-          <input
-            id="polity-search"
-            class="search-input"
-            type="search"
-            placeholder="国・部族名で検索（例: ローマ, Roman, Japan, Celt...）"
-          />
-          <div id="polity-list" class="scroll-list"></div>
         </div>
       </aside>
     </main>
@@ -231,6 +237,6 @@
   <script src="puppets-data.js?v=87"></script>
   <script src="provinces-data.js?v=79"></script>
   <script src="cshapes-data.js?v=79"></script>
-  <script src="app.js?v=93"></script>
+  <script src="app.js?v=100"></script>
 </body>
 </html>

@@ -880,3 +880,374 @@ body {
   line-height: 1.65;
   color: #cbd5e1;
 }
+
+/* ===== v10.0 Google Maps 風フルスクリーン UI ===== */
+.gmap-main {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 0 !important;
+}
+
+.gmap-main .map-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 左上：年代カード ＋ すぐ右に Google Maps 風検索バー */
+.gmap-top-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 900;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: calc(100vw - 28px);
+  pointer-events: none;
+}
+
+.gmap-top-left > * {
+  pointer-events: auto;
+}
+
+.gmap-era-card {
+  position: static !important;
+  max-width: 390px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #1f2937 !important;
+  border: none !important;
+  border-radius: 26px !important;
+  padding: 6px 16px 6px 8px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+  backdrop-filter: blur(10px);
+}
+
+.gmap-era-card .era-year-badge {
+  background: #1a73e8 !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  padding: 7px 14px !important;
+  border-radius: 20px !important;
+  letter-spacing: 0.02em;
+}
+
+.gmap-era-card .snapshot-chip {
+  color: #1a73e8 !important;
+  font-size: 11px !important;
+}
+
+.gmap-era-card .polity-count-chip {
+  color: #4b5563 !important;
+  font-size: 11px !important;
+}
+
+.gmap-era-card .era-note {
+  color: #374151 !important;
+  font-size: 11.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+/* Google Maps 風検索ボックス＆ドロップダウン */
+.gmap-search-wrap {
+  position: relative;
+  width: 320px;
+  max-width: calc(100vw - 440px);
+  min-width: 210px;
+}
+
+.gmap-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 26px;
+  padding: 0 14px;
+  height: 46px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.15s ease;
+}
+
+.gmap-search-box:focus-within {
+  box-shadow: 0 4px 16px rgba(26, 115, 232, 0.32), 0 0 0 2px #1a73e8;
+}
+
+.gmap-search-icon {
+  font-size: 15px;
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+.gmap-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #111827;
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+.gmap-search-input::placeholder {
+  color: #6b7280;
+}
+
+.gmap-search-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a73e8;
+  background: #e8f0fe;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gmap-search-dropdown {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  z-index: 950;
+}
+
+.gmap-search-dropdown.hidden {
+  display: none;
+}
+
+.gmap-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+
+.gmap-dropdown-list {
+  max-height: min(52dvh, 380px);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gmap-dropdown-list .list-item {
+  background: transparent;
+  border: none;
+  color: #1f2937;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.gmap-dropdown-list .list-item:hover {
+  background: #f1f5f9;
+}
+
+.gmap-dropdown-list .list-item-sub {
+  color: #6b7280;
+}
+
+.gmap-dropdown-list .empty-note {
+  color: #6b7280;
+  padding: 12px;
+}
+
+.gmap-mini-close {
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gmap-mini-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #111827;
+}
+
+/* 右上：Google Maps 風ピルコントロール群 */
+.gmap-top-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 880;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 48vw;
+}
+
+.gmap-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px !important;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #1f2937 !important;
+  border: none !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.gmap-pill:hover {
+  background: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.gmap-pill select {
+  background: transparent !important;
+  border: none !important;
+  color: #1f2937 !important;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0 !important;
+  outline: none;
+}
+
+.gmap-pill input[type="range"] {
+  width: 64px;
+  accent-color: #1a73e8;
+}
+
+.gmap-drawer-btn {
+  color: #1a73e8 !important;
+}
+
+/* 右側：スライドイン詳細ドロワー（Google Maps 情報パネル風） */
+.gmap-drawer {
+  position: fixed !important;
+  top: 62px;
+  right: 14px;
+  bottom: 94px;
+  width: min(360px, calc(100vw - 28px));
+  z-index: 920;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(15, 25, 38, 0.95) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+  padding: 12px !important;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gmap-drawer.hidden {
+  display: none !important;
+}
+
+.gmap-drawer-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gmap-drawer-brand {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.gmap-drawer-topbar .gmap-mini-close {
+  color: #cbd5e1;
+}
+
+.gmap-drawer-topbar .gmap-mini-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* 左下凡例＆右下ズームの位置調整 */
+.gmap-legend {
+  bottom: 92px !important;
+  left: 14px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #374151 !important;
+  border: none !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.leaflet-bottom.leaflet-right {
+  bottom: 88px !important;
+  right: 8px !important;
+}
+
+.leaflet-control-zoom a {
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #374151 !important;
+  border-bottom-color: #e5e7eb !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #f1f5f9 !important;
+  color: #1a73e8 !important;
+}
+
+/* 下部：Google Maps 風フローティング・タイムライン */
+.timeline-bar {
+  left: 14px !important;
+  right: 14px !important;
+  bottom: 12px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(13, 24, 38, 0.92) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  padding: 9px 16px !important;
+}
+
+@media (max-width: 1120px) {
+  .gmap-top-left {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gmap-search-wrap {
+    width: min(340px, calc(100vw - 28px));
+    max-width: calc(100vw - 28px);
+  }
+  .gmap-top-right {
+    top: auto;
+    bottom: 92px;
+    right: 54px;
+    max-width: calc(100vw - 72px);
+  }
+  .gmap-legend {
+    display: none;
+  }
+}

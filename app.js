@@ -67,10 +67,11 @@
     minZoom: 2,
     maxZoom: 10,
     worldCopyJump: true,
-    zoomControl: true,
+    zoomControl: false,
     preferCanvas: true,
     renderer: canvasRenderer
   });
+  L.control.zoom({ position: "bottomright" }).addTo(map);
 
   // 背景地図3種（現代の国境・文字なし）
   const baseLayers = {
@@ -1321,6 +1322,12 @@
     polityList.querySelectorAll(".list-item").forEach((el) => {
       el.classList.toggle("active", el.dataset.key === polity.key);
     });
+
+    // Google Maps 風：詳細ドロワーを自動で開き、検索ドロップダウンを閉じる
+    const sidePanelNow = document.getElementById("side-panel");
+    const searchDdNow = document.getElementById("search-dropdown");
+    if (sidePanelNow) sidePanelNow.classList.remove("hidden");
+    if (searchDdNow) searchDdNow.classList.add("hidden");
   }
 
   // 右パネルの全勢力リスト
@@ -1640,7 +1647,38 @@
     }
   });
 
-  politySearch.addEventListener("input", renderPolityList);
+  // Google Maps 風：検索ドロップダウン＆詳細ドロワー開閉
+  const sidePanelEl = document.getElementById("side-panel");
+  const drawerToggleBtn = document.getElementById("drawer-toggle-btn");
+  const drawerCloseBtn = document.getElementById("drawer-close-btn");
+  const searchDropdownEl = document.getElementById("search-dropdown");
+  const searchDropdownClose = document.getElementById("search-dropdown-close");
+  const gmapSearchWrap = document.getElementById("gmap-search-wrap");
+
+  politySearch.addEventListener("input", () => {
+    renderPolityList();
+    if (searchDropdownEl) searchDropdownEl.classList.remove("hidden");
+  });
+  if (politySearch && searchDropdownEl) {
+    politySearch.addEventListener("focus", () => {
+      renderPolityList();
+      searchDropdownEl.classList.remove("hidden");
+    });
+  }
+  if (searchDropdownClose && searchDropdownEl) {
+    searchDropdownClose.addEventListener("click", () => searchDropdownEl.classList.add("hidden"));
+  }
+  document.addEventListener("click", (e) => {
+    if (searchDropdownEl && gmapSearchWrap && !gmapSearchWrap.contains(e.target)) {
+      searchDropdownEl.classList.add("hidden");
+    }
+  });
+  if (drawerToggleBtn && sidePanelEl) {
+    drawerToggleBtn.addEventListener("click", () => sidePanelEl.classList.toggle("hidden"));
+  }
+  if (drawerCloseBtn && sidePanelEl) {
+    drawerCloseBtn.addEventListener("click", () => sidePanelEl.classList.add("hidden"));
+  }
 
   // 出典・参考文献・ライセンスモーダル
   const creditsBtn = document.getElementById("credits-btn");
