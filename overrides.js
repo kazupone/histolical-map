@@ -25,7 +25,15 @@ window.YEARLY_NAME_RULES = [
       { from: 2019,  to: 2026, jp: "日本（令和時代）", desc: "デジタル化とAI時代、多極化する国際情勢の中の現代の日本。" }
     ]
   },
-  // ===== 中国 =====
+  // ===== 中国（前漢 → 新 → 後漢 / 明 → 清 → 中華民国 → 中華人民共和国） =====
+  {
+    match: ["Han", "Han Empire", "Han Dynasty", "Western Han", "Eastern Han"],
+    ranges: [
+      { from: -202, to: 8,   jp: "前漢（都：長安）", desc: "劉邦（高祖）が建国し、武帝の時代にシルクロードを開通させて最盛期を築いた。" },
+      { from: 9,    to: 23,  jp: "新（王莽）", desc: "外戚の王莽が前漢を簒奪して建てた短命王朝。赤眉の乱などで滅亡した。" },
+      { from: 24,   to: 220, jp: "後漢（都：洛陽）", desc: "光武帝が再興。蔡倫の製紙法改良、倭の奴国への金印授与で知られる。黄巾の乱から三国時代へ。" }
+    ]
+  },
   {
     match: ["China", "Ming", "Ming Empire", "Ming Dynasty", "Qing", "Qing Empire", "Qing Dynasty", "Republic of China", "People's Republic of China"],
     ranges: [

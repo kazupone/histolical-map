@@ -919,14 +919,14 @@
       return false;
     }
 
-    // 4. 日本語名に変換できた国家・文明は BORDERPRECISION に関係なく全部表示！
+    // 4. 日本語名に変換できた国家・文明・世界史の重要民族はすべて表示！
     //    （未登録のアボリジニ小部族・北米小部族・英語残りだけを除外）
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), year);
     if (!hasJapaneseText(resolved.displayName)) {
       return false;
     }
-    // 部族・民族・先住民カテゴリは非表示（国家・文明のみ）
-    if (/(諸部族|諸民族|先住民|文化圏|族)$/.test(resolved.displayName)) {
+    // ただし一般名詞的な「先住民」「文化圏」だけは除外（匈奴・フン族・アーリヤ人・ゲルマン人・スキタイ等の重要民族は残す！）
+    if (/(先住民|文化圏)$/.test(resolved.displayName)) {
       return false;
     }
     return true;
