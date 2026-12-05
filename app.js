@@ -240,7 +240,20 @@
     "Xibei_San_Ma": "#f97316",
     "Guangxi_Clique": "#0891b2",
     "Yunnan_Clique": "#65a30d",
-    "Shanxi_Clique": "#4f46e5"
+    "Shanxi_Clique": "#4f46e5",
+
+    // 戦国七雄＆三国志の象徴カラー
+    "Warring_Qin": "#334155",  // 秦（玄・黒鉄）
+    "Warring_Chu": "#dc2626",  // 楚（深紅）
+    "Warring_Qi": "#0284c7",   // 斉（青）
+    "Warring_Yan": "#15803d",  // 燕（緑）
+    "Warring_Zhao": "#9333ea", // 趙（紫）
+    "Warring_Wei": "#eab308",  // 魏（黄）
+    "Warring_Han": "#db2777",  // 韓（ピンク）
+    "TK_Wei": "#2563eb",       // 三国志・魏（青）
+    "TK_Wu": "#ea580c",        // 三国志・呉（赤橙）
+    "TK_Shu": "#16a34a",       // 三国志・蜀漢（緑）
+    "TK_Jin": "#7c3aed"        // 西晋（紫）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -861,6 +874,10 @@
     // 1. ゴミデータ除外（NAME が空、数字だけ、true/false など）
     const rawName = (p.NAME || "").trim();
     if (!rawName || /^\d+$/.test(rawName) || /^(true|false|null|none|undefined)$/i.test(rawName)) {
+      return false;
+    }
+    // BC1000以前の雑な「Wu」（三国志や春秋の呉と紛らわしい元データ）を除外
+    if (year < -1000 && rawName.toLowerCase() === "wu") {
       return false;
     }
 
