@@ -695,3 +695,20 @@ body {
     justify-content: center;
   }
 }
+/* 下の年代バーを画面最下部に絶対固定（タブレット横画面で切れないように） */
+.main-layout {
+  overflow: hidden;
+  padding-bottom: 68px;
+}
+
+.timeline-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+}
+
+.map-legend {
+  bottom: 78px;
+}
