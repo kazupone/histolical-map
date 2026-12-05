@@ -881,6 +881,34 @@
       return false;
     }
 
+    // 独自プロヴィンス（戦国七雄・秦統一・三国志）を表示する年代は、下の元データ側中国勢力を隠して二重かぶりを完全防止！
+    const lowRaw = stripDiacritics(rawName).toLowerCase();
+    if (year >= -400 && year <= -210) {
+      if (
+        lowRaw.includes("zhou") ||
+        lowRaw === "qin" ||
+        lowRaw === "qin empire" ||
+        lowRaw === "han" ||
+        lowRaw === "han empire" ||
+        lowRaw === "western han" ||
+        lowRaw === "yue"
+      ) {
+        return false;
+      }
+    }
+    if (year >= 220 && year <= 270) {
+      if (
+        lowRaw === "han" ||
+        lowRaw === "han empire" ||
+        lowRaw === "eastern han" ||
+        lowRaw === "jin" ||
+        lowRaw === "jin dynasty" ||
+        lowRaw === "han zhao"
+      ) {
+        return false;
+      }
+    }
+
     // 2. CShapes（1886年以降）は全252カ国が国家かつ100%日本語化済みなのでそのまま表示
     if (year >= CSHAPES_START_YEAR) {
       return true;
