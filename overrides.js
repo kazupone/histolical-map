@@ -170,7 +170,88 @@ window.TERRITORY_REASSIGN_RULES = [
     newSubject: "Empire of Japan",
     jpName: "樺太（南樺太・日本領）",
     desc: "1905年の日露戦争（ポーツマス条約）により北緯50度以南が日本領（樺太庁）となり、1945年まで続いた。"
-  }
+  },
+
+  // ===== 帝国主義時代・アフリカ分割＆アジア植民地（1886〜1975年・宗主国カラーへ統一）=====
+  // --- 大英帝国（United Kingdom）アフリカ縦断（カイロ〜ケープタウン）＋西アフリカ＋アジア ---
+  { match: ["Egypt"], exact: true, from: 1882, to: 1921, newSubject: "United Kingdom", jpName: "イギリス領エジプト（保護領・実効支配）", desc: "1882年ウラービー革命鎮圧後にイギリスが実効支配・1914年保護国化。1922年にエジプト王国として独立。" },
+  { match: ["Sudan"], exact: true, from: 1899, to: 1955, newSubject: "United Kingdom", jpName: "イギリス領スーダン（英埃領）", desc: "1898年ファショダ事件を経て1899年にイギリス・エジプト共同統治領となり、1956年に独立。" },
+  { match: ["Kenya"], exact: true, from: 1895, to: 1962, newSubject: "United Kingdom", jpName: "イギリス領ケニア（東アフリカ保護領）", desc: "1895年よりイギリス領東アフリカ。1963年に独立。" },
+  { match: ["Uganda"], exact: true, from: 1894, to: 1961, newSubject: "United Kingdom", jpName: "イギリス領ウガンダ", desc: "1894年にイギリス保護領となり、1962年に独立。" },
+  { match: ["British Somaliland (Somaliland Republic)"], exact: true, from: 1886, to: 1959, newSubject: "United Kingdom", jpName: "イギリス領ソマリランド", desc: "紅海・アデン湾の要衝としてイギリスが支配。1960年に独立しソマリアへ合流。" },
+  { match: ["Zanzibar"], exact: true, from: 1890, to: 1962, newSubject: "United Kingdom", jpName: "イギリス領ザンジバル", desc: "1890年ヘリゴランド＝ザンジバル条約でイギリス保護領化。1963年独立。" },
+  { match: ["Nigeria", "Northern Nigeria", "Southern Nigeria"], exact: true, from: 1886, to: 1959, newSubject: "United Kingdom", jpName: "イギリス領ナイジェリア", desc: "王立ニジェール会社を経てイギリス直轄植民地化。1960年「アフリカの年」に独立。" },
+  { match: ["Ghana"], exact: true, from: 1886, to: 1956, newSubject: "United Kingdom", jpName: "イギリス領黄金海岸（ガーナ）", desc: "西アフリカのイギリス植民地。1957年にサハラ以南アフリカ初の独立を達成。" },
+  { match: ["Sierra Leone"], exact: true, from: 1886, to: 1960, newSubject: "United Kingdom", jpName: "イギリス領シエラレオネ", desc: "解放奴隷の入植地からイギリス植民地へ。1961年独立。" },
+  { match: ["Gambia"], exact: true, from: 1886, to: 1964, newSubject: "United Kingdom", jpName: "イギリス領ガンビア", desc: "ガンビア川流域のイギリス植民地。1965年独立。" },
+  { match: ["Zambia"], exact: true, from: 1891, to: 1963, newSubject: "United Kingdom", jpName: "イギリス領北ローデシア（ザンビア）", desc: "セシル・ローズのイギリス南アフリカ会社を経て英領化。1964年独立。" },
+  { match: ["Zimbabwe (Rhodesia)"], exact: true, from: 1890, to: 1964, newSubject: "United Kingdom", jpName: "イギリス領南ローデシア（ジンバブエ）", desc: "イギリス南アフリカ会社により植民地化。1965年白人政権の一方的独立宣言を経て1980年ジンバブエ独立。" },
+  { match: ["Malawi"], exact: true, from: 1891, to: 1963, newSubject: "United Kingdom", jpName: "イギリス領ニヤサランド（マラウイ）", desc: "1891年にイギリス保護領化。1964年独立。" },
+  { match: ["Botswana"], exact: true, from: 1886, to: 1965, newSubject: "United Kingdom", jpName: "イギリス領ベチュアナランド（ボツワナ）", desc: "1885年にイギリス保護領化。1966年独立。" },
+  { match: ["Lesotho"], exact: true, from: 1886, to: 1965, newSubject: "United Kingdom", jpName: "イギリス領バストランド（レソト）", desc: "1868年よりイギリス保護領。1966年独立。" },
+  { match: ["Swaziland (Eswatini)"], exact: true, from: 1902, to: 1967, newSubject: "United Kingdom", jpName: "イギリス領スワジランド", desc: "ボーア戦争後の1902年にイギリス保護領化。1968年独立。" },
+  { match: ["Cape Colony", "Natal"], exact: true, from: 1886, to: 1909, newSubject: "United Kingdom", jpName: "イギリス領南アフリカ（ケープ／ナタール）", desc: "大英帝国アフリカ縦断政策の南端拠点。1910年に南アフリカ連邦へ統合。" },
+  { match: ["South Africa"], exact: true, from: 1910, to: 1930, newSubject: "United Kingdom", jpName: "イギリス自治領・南アフリカ連邦", desc: "1910年に成立した大英帝国の自治領。1931年ウェストミンスター憲章で完全独立。" },
+  { match: ["Tanzania (Tanganyika)"], exact: true, from: 1919, to: 1960, newSubject: "United Kingdom", jpName: "イギリス委任統治領タンガニーカ", desc: "第一次世界大戦後にドイツ領東アフリカからイギリス委任統治領へ移行。1961年独立。" },
+  { match: ["British Cameroons"], exact: true, from: 1919, to: 1960, newSubject: "United Kingdom", jpName: "イギリス領カメルーン", desc: "第一次大戦後に旧ドイツ領カメルーンの一部がイギリス委任統治領となった。" },
+  { match: ["British Togoland"], exact: true, from: 1919, to: 1956, newSubject: "United Kingdom", jpName: "イギリス領トーゴランド", desc: "第一次大戦後に旧ドイツ領トーゴランドの西部がイギリス委任統治領となり、1957年ガーナへ合流。" },
+  { match: ["India"], exact: true, from: 1886, to: 1946, newSubject: "United Kingdom", jpName: "イギリス領インド帝国", desc: "大英帝国最大の植民地（インド・パキスタン・バングラデシュを含む）。1947年印パ分離独立。" },
+  { match: ["Sri Lanka (Ceylon)"], exact: true, from: 1886, to: 1947, newSubject: "United Kingdom", jpName: "イギリス領セイロン（スリランカ）", desc: "大英帝国の直轄植民地。1948年独立。" },
+  { match: ["Myanmar (Burma)"], exact: true, from: 1886, to: 1947, newSubject: "United Kingdom", jpName: "イギリス領ビルマ（ミャンマー）", desc: "1886年第三次英緬戦争で併合。1948年独立。" },
+  { match: ["Federated Malay States", "Unfederated Malay States", "Straits Settlements"], exact: true, from: 1886, to: 1956, newSubject: "United Kingdom", jpName: "イギリス領マラヤ", desc: "シンガポール・マレー半島のイギリス植民地・保護領。1957年マラヤ連邦として独立。" },
+  { match: ["Cyprus"], exact: true, from: 1886, to: 1959, newSubject: "United Kingdom", jpName: "イギリス領キプロス", desc: "1878年ベルリン会議でオスマン帝国から施政権を獲得。1960年独立。" },
+  { match: ["Iraq"], exact: true, from: 1920, to: 1931, newSubject: "United Kingdom", jpName: "イギリス委任統治領イラク", desc: "オスマン帝国解体後にイギリス委任統治領となり、1932年独立。" },
+  { match: ["Jordan"], exact: true, from: 1921, to: 1945, newSubject: "United Kingdom", jpName: "イギリス委任統治領トランスヨルダン", desc: "1921年にイギリス委任統治領として成立。1946年独立。" },
+  { match: ["Palestine"], exact: true, from: 1920, to: 1947, newSubject: "United Kingdom", jpName: "イギリス委任統治領パレスチナ", desc: "第一次大戦後のイギリス委任統治領。1948年イスラエル建国・第一次中東戦争へ。" },
+
+  // --- フランス植民地帝国（France）アフリカ横断（仏領西アフリカ・赤道アフリカ・マグレブ・マダガスカル）＋インドシナ ---
+  { match: ["Algeria"], exact: true, from: 1886, to: 1961, newSubject: "France", jpName: "フランス領アルジェリア", desc: "1830年以降フランスが支配し本国の一部とみなした北アフリカの中核植民地。1962年アルジェリア戦争を経て独立。" },
+  { match: ["Tunisia"], exact: true, from: 1886, to: 1955, newSubject: "France", jpName: "フランス領チュニジア（保護領）", desc: "1881年バルドー条約でフランス保護領化。1956年独立。" },
+  { match: ["Morocco"], exact: true, from: 1912, to: 1955, newSubject: "France", jpName: "フランス領モロッコ（保護領）", desc: "1912年フェズ条約でフランス保護領化。1956年独立。" },
+  { match: ["Mauritania"], exact: true, from: 1903, to: 1959, newSubject: "France", jpName: "フランス領西アフリカ（モーリタニア）", desc: "1903年にフランス保護領化。1960年「アフリカの年」に独立。" },
+  { match: ["Senegal"], exact: true, from: 1886, to: 1959, newSubject: "France", jpName: "フランス領西アフリカ（セネガル）", desc: "ダカールに仏領西アフリカ総督府が置かれたフランス進出の拠点。1960年独立。" },
+  { match: ["Mali"], exact: true, from: 1892, to: 1959, newSubject: "France", jpName: "フランス領スーダン（マリ）", desc: "仏領西アフリカの中核地域。1960年独立。" },
+  { match: ["Niger"], exact: true, from: 1900, to: 1959, newSubject: "France", jpName: "フランス領西アフリカ（ニジェール）", desc: "サハラ横断路を押さえた仏領西アフリカの一角。1960年独立。" },
+  { match: ["Burkina Faso (Upper Volta)"], exact: true, from: 1896, to: 1959, newSubject: "France", jpName: "フランス領オートボルタ（ブルキナファソ）", desc: "仏領西アフリカの一部。1960年独立。" },
+  { match: ["Guinea"], exact: true, from: 1891, to: 1957, newSubject: "France", jpName: "フランス領ギニア", desc: "仏領西アフリカの一部。1958年に仏共同体参加を拒否して単独独立。" },
+  { match: ["Cote D'Ivoire"], exact: true, from: 1893, to: 1959, newSubject: "France", jpName: "フランス領コートジボワール", desc: "1893年にフランス植民地化。1960年独立。" },
+  { match: ["Benin"], exact: true, from: 1894, to: 1959, newSubject: "France", jpName: "フランス領ダホメ（ベナン）", desc: "1894年ダホメ王国征服後に仏領化。1960年独立。" },
+  { match: ["Chad"], exact: true, from: 1900, to: 1959, newSubject: "France", jpName: "フランス領赤道アフリカ（チャド）", desc: "1900年よりフランス領赤道アフリカの一部。1960年独立。" },
+  { match: ["Central African Republic"], exact: true, from: 1894, to: 1959, newSubject: "France", jpName: "フランス領ウバンギ・シャリ（中央アフリカ）", desc: "仏領赤道アフリカの一部。1960年独立。" },
+  { match: ["Congo"], exact: true, from: 1886, to: 1959, newSubject: "France", jpName: "フランス領コンゴ（ブラザヴィル）", desc: "ブラザ探検以降フランス領赤道アフリカの中心地。1960年独立。" },
+  { match: ["Gabon"], exact: true, from: 1886, to: 1959, newSubject: "France", jpName: "フランス領ガボン", desc: "19世紀後半より仏領赤道アフリカの一部。1960年独立。" },
+  { match: ["Madagascar (Malagasy)"], exact: true, from: 1896, to: 1959, newSubject: "France", jpName: "フランス領マダガスカル", desc: "1896年にメリナ王国を滅ぼしフランス植民地化。1960年独立。" },
+  { match: ["Djibouti"], exact: true, from: 1886, to: 1976, newSubject: "France", jpName: "フランス領ソマリランド（ジブチ）", desc: "紅海入口のフランス拠点。1977年独立。" },
+  { match: ["Cameroon"], exact: true, from: 1919, to: 1959, newSubject: "France", jpName: "フランス委任統治領カメルーン", desc: "第一次大戦後にドイツ領カメルーンの大半がフランス委任統治領へ移行。1960年独立。" },
+  { match: ["Togo"], exact: true, from: 1919, to: 1959, newSubject: "France", jpName: "フランス委任統治領トーゴ", desc: "第一次大戦後に旧ドイツ領トーゴランドの東部がフランス委任統治領へ移行。1960年独立。" },
+  { match: ["Vietnam (Annam/Cochin China/Tonkin)"], exact: true, from: 1886, to: 1953, newSubject: "France", jpName: "フランス領インドシナ（ベトナム）", desc: "1887年仏領インドシナ連邦成立。1954年ディエンビエンフーの戦いでフランス撤退。" },
+  { match: ["Cambodia (Kampuchea)"], exact: true, from: 1886, to: 1952, newSubject: "France", jpName: "フランス領インドシナ（カンボジア）", desc: "1863年よりフランス保護領。1953年独立。" },
+  { match: ["Laos"], exact: true, from: 1893, to: 1952, newSubject: "France", jpName: "フランス領インドシナ（ラオス）", desc: "1893年にフランス保護領化。1953年独立。" },
+  { match: ["Syria"], exact: true, from: 1920, to: 1945, newSubject: "France", jpName: "フランス委任統治領シリア", desc: "第一次大戦後のフランス委任統治領。1946年独立。" },
+  { match: ["Lebanon"], exact: true, from: 1920, to: 1942, newSubject: "France", jpName: "フランス委任統治領レバノン", desc: "第一次大戦後のフランス委任統治領。1943年独立。" },
+
+  // --- ドイツ帝国植民地（Germany、〜1918年）---
+  { match: ["Tanzania (Tanganyika)"], exact: true, from: 1886, to: 1918, newSubject: "Germany", jpName: "ドイツ領東アフリカ（タンガニーカ）", desc: "1885年よりドイツ帝国最大の海外植民地。第一次大戦の敗戦で喪失。" },
+  { match: ["Namibia"], exact: true, from: 1886, to: 1918, newSubject: "Germany", jpName: "ドイツ領南西アフリカ（ナミビア）", desc: "1884年よりドイツ帝国保護領。第一次大戦後は南アフリカ委任統治領へ。" },
+  { match: ["Kamerun"], exact: true, from: 1886, to: 1918, newSubject: "Germany", jpName: "ドイツ領カメルーン", desc: "1884年よりドイツ帝国保護領。第一次大戦後に英仏へ分割委任統治。" },
+  { match: ["German Togoland"], exact: true, from: 1886, to: 1918, newSubject: "Germany", jpName: "ドイツ領トーゴランド", desc: "1884年よりドイツ帝国保護領。第一次大戦後に英仏へ分割。" },
+  { match: ["New Guinea (German New Guinea) (Kaiser Wilhelmsland)"], exact: true, from: 1886, to: 1918, newSubject: "Germany", jpName: "ドイツ領ニューギニア", desc: "太平洋のドイツ帝国植民地。第一次大戦後に豪州委任統治領へ。" },
+
+  // --- ベルギー・イタリア・ポルトガル・スペイン・オランダ植民地 ---
+  { match: ["Congo, Democratic Republic of (Zaire)"], exact: true, from: 1886, to: 1959, newSubject: "Belgium", jpName: "ベルギー領コンゴ（コンゴ自由国）", desc: "ベルギー国王レオポルド2世の私領（コンゴ自由国）を経て1908年ベルギー領。1960年独立。" },
+  { match: ["Rwanda-Urundi", "Rwanda", "Burundi"], exact: true, from: 1919, to: 1961, newSubject: "Belgium", jpName: "ベルギー委任統治領ルアンダ＝ウルンディ", desc: "第一次大戦後にドイツ領東アフリカからベルギーへ移行。1962年にルワンダ・ブルンジ独立。" },
+  { match: ["Libya"], exact: true, from: 1912, to: 1942, newSubject: "Italy", jpName: "イタリア領リビア", desc: "1911〜12年イタリア＝トルコ戦争でオスマン帝国から獲得。1951年独立。" },
+  { match: ["Eritrea"], exact: true, from: 1886, to: 1941, newSubject: "Italy", jpName: "イタリア領エリトリア", desc: "紅海沿岸のイタリア植民地。" },
+  { match: ["Italian Somaliland"], exact: true, from: 1889, to: 1941, newSubject: "Italy", jpName: "イタリア領ソマリランド", desc: "アフリカの角のイタリア植民地。1960年ソマリア独立。" },
+  { match: ["Ethiopia"], exact: true, from: 1936, to: 1940, newSubject: "Italy", jpName: "イタリア領東アフリカ（エチオピア占領期）", desc: "1935〜36年第二次エチオピア戦争でイタリアが占領。1941年連合軍と抵抗運動により解放。" },
+  { match: ["Angola"], exact: true, from: 1886, to: 1974, newSubject: "Portugal", jpName: "ポルトガル領アンゴラ", desc: "大航海時代以来のポルトガル植民地。1975年独立。" },
+  { match: ["Mozambique"], exact: true, from: 1886, to: 1974, newSubject: "Portugal", jpName: "ポルトガル領モザンビーク", desc: "東アフリカのポルトガル植民地。1975年独立。" },
+  { match: ["Guinea-Bissau"], exact: true, from: 1886, to: 1973, newSubject: "Portugal", jpName: "ポルトガル領ギニア（ギニアビサウ）", desc: "西アフリカのポルトガル植民地。1974年独立。" },
+  { match: ["Cape Verde"], exact: true, from: 1886, to: 1974, newSubject: "Portugal", jpName: "ポルトガル領カーボベルデ", desc: "大西洋のポルトガル植民地。1975年独立。" },
+  { match: ["Spanish Morocco", "Southern zone of Spanish Morocco"], exact: true, from: 1912, to: 1955, newSubject: "Spain", jpName: "スペイン領モロッコ", desc: "1912年よりモロッコ北部のスペイン保護領。1956年モロッコへ返還。" },
+  { match: ["Spanish West Africa"], exact: true, from: 1886, to: 1975, newSubject: "Spain", jpName: "スペイン領サハラ（西サハラ）", desc: "1884年よりスペイン領。1975年スペイン撤退。" },
+  { match: ["Equatorial Guinea"], exact: true, from: 1886, to: 1967, newSubject: "Spain", jpName: "スペイン領ギニア（赤道ギニア）", desc: "中部アフリカのスペイン植民地。1968年独立。" },
+  { match: ["Indonesia"], exact: true, from: 1886, to: 1948, newSubject: "Netherlands", jpName: "オランダ領東インド（インドネシア）", desc: "オランダ東インド会社以来の植民地。1945年独立宣言・1949年オランダが主権承認。" }
 ];
 
 // 補正ルールの適用ヘルパー
@@ -178,11 +259,13 @@ window.applyCustomOverrides = function (rawName, rawSubject, year) {
   const nameLower = (rawName || "").trim().toLowerCase();
   const subjLower = (rawSubject || "").trim().toLowerCase();
 
-  // 1. 領土帰属の上書き（台湾・朝鮮など）
+  // 1. 領土帰属の上書き（台湾・朝鮮・英仏独白伊葡西蘭の植民地など）
   for (const rule of window.TERRITORY_REASSIGN_RULES) {
     if (year >= rule.from && year <= rule.to) {
-      const hit = rule.match.some(
-        (m) => nameLower === m.toLowerCase() || nameLower.includes(m.toLowerCase())
+      const hit = rule.match.some((m) =>
+        rule.exact
+          ? nameLower === m.toLowerCase()
+          : (nameLower === m.toLowerCase() || nameLower.includes(m.toLowerCase()))
       );
       if (hit) {
         return {

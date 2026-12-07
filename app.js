@@ -861,13 +861,31 @@
   let currentGroupMaxPrecision = new Map();
   let currentDisplayNameColorKey = new Map();
 
+  // 国家ではなく「民族・文化圏」かどうかを名前ベースで厳密判定（BORDERPRECISION=1の国家を薄くしない！）
+  function isEthnicOrCultureOnly(rawName, displayName) {
+    const jp = String(displayName || "");
+    const en = String(rawName || "").toLowerCase();
+    // 明確な国家・政権キーワードがあれば必ず「国家（濃い色＋実線）」扱い
+    if (/(帝国|王国|王朝|共和国|ハン国|カリフ国|スルタン国|公国|幕府|連邦|政府|政権|軍閥|合衆国|日本|中華|清|明|元|宋|唐|隋|晋|漢|秦|領|植民地|保護領|自治領|国$)/.test(jp)) {
+      return false;
+    }
+    if (/(empire|kingdom|dynasty|republic|khanate|caliphate|sultanate|duchy|shogunate|federation|colony|protectorate|dominion|state of )/i.test(en)) {
+      return false;
+    }
+    // 民族・文化圏キーワードに一致する場合のみ「民族・文化圏（薄い色＋点線）」扱い
+    if (/(文化圏|文化|民族|人$|族$|圏$|蝦夷|隼人|アイヌモシリ|蝦夷地)/.test(jp)) {
+      return true;
+    }
+    return false;
+  }
+
   function getFeatureStyle(feature) {
     const p = feature.properties || {};
     const rawName = (p.NAME || p.SUBJECTO || p.PARTOF || "").trim();
     if (!rawName) {
       return {
         fillColor: "#64748b",
-        fillOpacity: Math.max(0.12, fillOpacity * 0.32),
+        fillOpacity: Math.max(0.10, fillOpacity * 0.28),
         color: "rgba(203, 213, 225, 0.35)",
         weight: 0.8,
         dashArray: "3 4"
@@ -876,16 +894,14 @@
 
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), currentYear);
     const colorKey = currentDisplayNameColorKey.get(resolved.displayName) || resolved.effectiveSubject || rawName;
-    const rawPrecision = Number(p.BORDERPRECISION || 1);
-    const precision = currentGroupMaxPrecision.get(colorKey) || rawPrecision;
-    const isTribal = precision <= 1;
+    const isEthnic = isEthnicOrCultureOnly(rawName, resolved.displayName);
 
     return {
       fillColor: getAssignedColor(colorKey),
-      fillOpacity: isTribal ? Math.max(0.10, fillOpacity * 0.34) : fillOpacity,
-      color: isTribal ? "rgba(255, 255, 255, 0.36)" : "rgba(255, 245, 215, 0.72)",
-      weight: isTribal ? 0.8 : 1.3,
-      dashArray: isTribal ? "4 4" : null
+      fillOpacity: isEthnic ? Math.max(0.11, fillOpacity * 0.32) : fillOpacity,
+      color: isEthnic ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 245, 215, 0.72)",
+      weight: isEthnic ? 0.85 : 1.3,
+      dashArray: isEthnic ? "4 4" : null
     };
   }
 
@@ -1209,12 +1225,12 @@
           // ルール優先度1：傀儡政権・占領地は必ず宗主国と同じ色！軍閥・共産党は隣接国と違う独立色！
           const color = getAssignedColor(canonicalColorKey(p.patron, year));
           const isSubBorder = p.kind === "puppet";
-          const isCulture = p.kind === "culture";
+          const isCulture = p.kind === "culture" || isEthnicOrCultureOnly(p.en || p.name, p.name);
           return {
             fillColor: color,
-            fillOpacity: isCulture ? Math.max(0.12, fillOpacity * 0.32) : Math.min(0.88, fillOpacity + 0.1),
-            color: isCulture ? "rgba(255, 255, 255, 0.45)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
-            weight: isCulture ? 0.9 : (isSubBorder ? 1.8 : 1.3),
+            fillOpacity: isCulture ? Math.max(0.11, fillOpacity * 0.30) : Math.min(0.88, fillOpacity + 0.08),
+            color: isCulture ? "rgba(255, 255, 255, 0.42)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
+            weight: isCulture ? 0.85 : (isSubBorder ? 1.8 : 1.3),
             dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
           };
         },
@@ -1656,12 +1672,12 @@
         const p = feat.properties;
         const color = getAssignedColor(canonicalColorKey(p.patron, currentYear));
         const isSubBorder = p.kind === "puppet";
-        const isCulture = p.kind === "culture";
+        const isCulture = p.kind === "culture" || isEthnicOrCultureOnly(p.en || p.name, p.name);
         return {
           fillColor: color,
-          fillOpacity: isCulture ? Math.max(0.12, fillOpacity * 0.32) : Math.min(0.88, fillOpacity + 0.1),
-          color: isCulture ? "rgba(255, 255, 255, 0.45)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.65)"),
-          weight: isCulture ? 0.9 : (isSubBorder ? 1.8 : 1.3),
+          fillOpacity: isCulture ? Math.max(0.11, fillOpacity * 0.30) : Math.min(0.88, fillOpacity + 0.08),
+          color: isCulture ? "rgba(255, 255, 255, 0.42)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
+          weight: isCulture ? 0.85 : (isSubBorder ? 1.8 : 1.3),
           dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
         };
       });
