@@ -143,6 +143,28 @@ window.YEARLY_NAME_RULES = [
       { from: 1912, to: 1950, jp: "チベット（事実上の独立政権）", desc: "辛亥革命による清滅亡後、ダライ・ラマ13世のもとで事実上の独立を保った時期。1951年中国人民解放軍進駐。" }
     ]
   },
+  // ===== インドネシア・マレーシア（シュリーヴィジャヤ・古マタラム・マジャパヒト・マラッカ・VOC・英蘭協約） =====
+  {
+    match: ["Mataram"],
+    ranges: [
+      { from: 700,  to: 1050, jp: "古マタラム王国（シャイレーンドラ朝）", desc: "中部ジャワに栄え、世界最大級の仏教遺跡ボロブドゥールやプランバナン寺院群を建造した王国。" },
+      { from: 1580, to: 1755, jp: "マタラム・スルタン国", desc: "ジャワ島内陸を統一したイスラーム王国。オランダ東インド会社（VOC）と激しく抗争した。" }
+    ]
+  },
+  {
+    match: ["Kediri", "East Java"],
+    ranges: [
+      { from: 900,  to: 1222, jp: "クディリ朝（東ジャワ）", desc: "東ジャワに栄え、香料貿易とジャワ古典文学を発展させたヒンドゥー王朝。" },
+      { from: 1223, to: 1292, jp: "シンガサリ朝（ジャワ）", desc: "クディリ朝を滅ぼして成立。クビライ率いる元軍の遠征を招いた直後にマジャパヒト王国へ移行。" },
+      { from: 1293, to: 1527, jp: "マジャパヒト王国", desc: "1293年元軍を撃退して建国。宰相ガジャ・マダのもとでインドネシア諸島全域に覇権を広げた史上最大のヒンドゥー海洋帝国。" }
+    ]
+  },
+  {
+    match: ["Malaya"],
+    ranges: [
+      { from: 1500, to: 1823, jp: "マレー諸王国（ジョホール・ペラなど）", desc: "マラッカ陥落後、ジョホール王国などマレー半島各地に並立したイスラーム諸王国。" }
+    ]
+  },
   // ===== オスマン / トルコ =====
   {
     match: ["Ottoman Empire", "Turkey", "Turkey (Ottoman Empire)"],
@@ -262,7 +284,16 @@ window.TERRITORY_REASSIGN_RULES = [
   { match: ["Spanish Morocco", "Southern zone of Spanish Morocco"], exact: true, from: 1912, to: 1955, newSubject: "Spain", jpName: "スペイン領モロッコ", desc: "1912年よりモロッコ北部のスペイン保護領。1956年モロッコへ返還。" },
   { match: ["Spanish West Africa"], exact: true, from: 1886, to: 1975, newSubject: "Spain", jpName: "スペイン領サハラ（西サハラ）", desc: "1884年よりスペイン領。1975年スペイン撤退。" },
   { match: ["Equatorial Guinea"], exact: true, from: 1886, to: 1967, newSubject: "Spain", jpName: "スペイン領ギニア（赤道ギニア）", desc: "中部アフリカのスペイン植民地。1968年独立。" },
-  { match: ["Indonesia"], exact: true, from: 1886, to: 1948, newSubject: "Netherlands", jpName: "オランダ領東インド（インドネシア）", desc: "オランダ東インド会社以来の植民地。1945年独立宣言・1949年オランダが主権承認。" }
+  { match: ["Indonesia"], exact: true, from: 1886, to: 1948, newSubject: "Netherlands", jpName: "オランダ領東インド（インドネシア）", desc: "オランダ東インド会社以来の植民地。1945年独立宣言・1949年オランダが主権承認。" },
+
+  // --- オランダ東インド会社（VOC 1602〜1799）→ オランダ領東インド（1800〜1885）＆ 英領マラヤ（1824〜1885）---
+  { match: ["Dutch East Indies", "Netherlands Indies"], exact: true, from: 1602, to: 1799, newSubject: "Netherlands", jpName: "オランダ東インド会社（VOC）", desc: "1602年設立の世界初の株式会社。1619年バタヴィア（ジャカルタ）に総督府を置き、モルッカ諸島の香料貿易を独占した。1799年末に解散。" },
+  { match: ["Dutch East Indies", "Netherlands Indies"], exact: true, from: 1800, to: 1810, newSubject: "Netherlands", jpName: "オランダ領東インド", desc: "1799年末のVOC解散を受け、オランダ政府の直接統治へ移行した植民地。" },
+  { match: ["Dutch East Indies", "Netherlands Indies"], exact: true, from: 1811, to: 1815, newSubject: "United Kingdom", jpName: "イギリス領ジャワ（ナポレオン戦争一時占領）", desc: "ナポレオン戦争期にオランダがフランスへ併合されたことを受け、イギリス（ラッフルズ総督）が一時占領した時期。1816年オランダへ返還。" },
+  { match: ["Dutch East Indies", "Netherlands Indies"], exact: true, from: 1816, to: 1885, newSubject: "Netherlands", jpName: "オランダ領東インド", desc: "1824年英蘭協約でスマトラ・ジャワ以南のオランダ領有が確定。1886年ETH CShapes 2.0（Indonesia）へ完全接続。" },
+  { match: ["Malacca"], exact: true, from: 1511, to: 1640, newSubject: "Portugal", jpName: "ポルトガル領マラッカ", desc: "1511年にポルトガルのアルブケルケがマラッカ王国を占領し、アジア香料貿易の重要拠点とした。" },
+  { match: ["Malacca"], exact: true, from: 1641, to: 1823, newSubject: "Netherlands", jpName: "オランダ領マラッカ（VOC）", desc: "1641年にオランダ東インド会社がポルトガルから奪取。1824年英蘭協約でイギリスへ割譲された。" },
+  { match: ["Malaya"], exact: true, from: 1824, to: 1885, newSubject: "United Kingdom", jpName: "イギリス領マラヤ（海峡植民地・保護領）", desc: "1824年英蘭協約でマレー半島（ペナン・マラッカ・シンガポール）がイギリス勢力圏に確定。1886年ETH CShapes 2.0へ完全接続。" }
 ];
 
 // 補正ルールの適用ヘルパー
