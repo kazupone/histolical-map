@@ -279,7 +279,19 @@
     "JP_Hayato": "#d97706",     // 隼人（南九州アンバー）
     "JP_Ryukyu": "#9333ea",     // 琉球王国（ロイヤル紫）
     "JP_Jomon": "#84a98c",      // 縄文文化圏（落ち着いたアースグリーン・国家成立前）
-    "JP_Yayoi": "#f472b6"       // 弥生文化圏・倭国（淡い桜ピンク・小国分立期）
+    "JP_Yayoi": "#f472b6",      // 弥生文化圏・倭国（淡い桜ピンク・小国分立期）
+    // インド史（古代〜近世）
+    "IND_Ancient": "#d97706",   // インダス文明（テラコッタ・アンバー）
+    "IND_Maurya": "#ea580c",    // マガダ・マウリヤ朝（サフランオレンジ）
+    "IND_Kushan": "#ca8a04",    // クシャーナ朝（シルクロード金）
+    "IND_Gupta": "#f59e0b",     // グプタ朝・ヴァルダナ朝（黄金）
+    "IND_South": "#db2777",     // サータヴァーハナ・ヴァーカータカ・ヴィジャヤナガル（マゼンタ）
+    "IND_Chola": "#0284c7",     // チョーラ朝（海洋ブルー）
+    "IND_Delhi": "#15803d",     // デリー・スルタン朝（イスラーム深緑）
+    "IND_Bengal": "#0d9488",    // ベンガル・スルタン朝（ティール）
+    "IND_Bahmani": "#7c3aed",   // バフマニー朝（ロイヤル紫）
+    "IND_Mughal": "#047857",    // ムガル帝国（エメラルド緑）
+    "IND_Maratha": "#f97316"    // マラーター同盟（鮮やかなサフラン）
   };
 
   // 現在の年のグラフ彩色結果（colorKey -> hex color）
@@ -1033,6 +1045,15 @@
         return false;
       }
     }
+
+    // 独自高精細・インド全時代（BC2600〜1885：インダス〜英領インド1886 CShapes完全接続）の下地重複を除外！
+    if (year >= -2600 && year <= -1800 && (lowRaw.includes("indus") || lowRaw.includes("harappa"))) return false;
+    if (year >= -550 && year <= -190 && (lowRaw.includes("magadha") || lowRaw.includes("nanda") || lowRaw.includes("maurya"))) return false;
+    if (year >= -100 && year <= 240 && (lowRaw.includes("kushan") || lowRaw.includes("satavahana"))) return false;
+    if (year >= 320 && year <= 650 && (lowRaw.includes("gupta") || lowRaw.includes("vakataka") || lowRaw.includes("vardhana") || lowRaw.includes("harsha"))) return false;
+    if (year >= 900 && year <= 1270 && lowRaw.includes("chola")) return false;
+    if (year >= 1210 && year <= 1640 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya"))) return false;
+    if (year >= 1530 && year <= 1885 && (lowRaw.includes("mughal") || lowRaw.includes("maratha") || lowRaw.includes("british india") || lowRaw === "india" || lowRaw.includes("east india"))) return false;
 
     // 独自高精細・欧州/北アフリカ/中東（古代〜1885）を表示する年代は、下の元データ重複を除外！
     if (year >= -520 && year <= -320 && (lowRaw.includes("persia") || lowRaw.includes("achaemenid") || lowRaw.includes("alexander") || lowRaw.includes("macedon"))) return false;
