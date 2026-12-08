@@ -378,7 +378,7 @@ window.POLITY_JP_DICT = {
   "Ceylon": "セイロン（スリランカ）",
   "Nepal": "ネパール",
   "Bhutan": "ブータン",
-  "Tibet": "チベット（吐蕃など）",
+  "Tibet": "チベット",
   "Tibetan Empire": "吐蕃（チベット帝国）",
   "Khmer Empire": "クメール帝国（アンコール朝）",
   "Angkor": "アンコール朝",

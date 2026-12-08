@@ -946,6 +946,10 @@
     if (year < -1000 && rawName.toLowerCase() === "wu") {
       return false;
     }
+    // 618年（吐蕃建国）より前の「Tibet / Tibetan」は統一国家成立前のため非表示
+    if (year < 618 && (rawName.toLowerCase() === "tibet" || rawName.toLowerCase() === "tibetan" || rawName.toLowerCase() === "tibetan empire")) {
+      return false;
+    }
 
     // 独自プロヴィンス（殷・西周・春秋・戦国七雄・秦統一・三国志）を表示する年代は、下の元データ側中国勢力を隠して二重かぶりを完全防止！
     const lowRaw = stripDiacritics(rawName).toLowerCase();
