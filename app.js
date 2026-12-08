@@ -1046,28 +1046,11 @@
       }
     }
 
-    // 独自高精細・インド全時代（BC2600〜1885：インダス〜英領インド1886 CShapes完全接続）の下地重複を除外！
-    if (year >= -2600 && year <= -1800 && (lowRaw.includes("indus") || lowRaw.includes("harappa"))) return false;
-    if (year >= -550 && year <= -190 && (lowRaw.includes("magadha") || lowRaw.includes("nanda") || lowRaw.includes("maurya"))) return false;
-    if (year >= -100 && year <= 240 && (lowRaw.includes("kushan") || lowRaw.includes("satavahana"))) return false;
-    if (year >= 320 && year <= 650 && (lowRaw.includes("gupta") || lowRaw.includes("vakataka") || lowRaw.includes("vardhana") || lowRaw.includes("harsha"))) return false;
-    if (year >= 900 && year <= 1270 && lowRaw.includes("chola")) return false;
-    if (year >= 1210 && year <= 1640 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya"))) return false;
-    if (year >= 1530 && year <= 1885 && (lowRaw.includes("mughal") || lowRaw.includes("maratha") || lowRaw.includes("british india") || lowRaw === "india" || lowRaw.includes("east india"))) return false;
+    // 案A：インドは元データで南インド空欄の1340〜1520年（4大国補完）と1858〜1885年（英領インド1886接続）のみ独自ポリゴンを表示し、下の重複を除外！
+    if (year >= 1340 && year <= 1520 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya") || lowRaw === "orissa")) return false;
+    if (year >= 1858 && year <= 1885 && (lowRaw.includes("british india") || lowRaw === "india" || lowRaw.includes("east india") || lowRaw.includes("mughal"))) return false;
 
-    // 独自高精細・欧州/北アフリカ/中東（古代〜1885）を表示する年代は、下の元データ重複を除外！
-    if (year >= -520 && year <= -320 && (lowRaw.includes("persia") || lowRaw.includes("achaemenid") || lowRaw.includes("alexander") || lowRaw.includes("macedon"))) return false;
-    if (year >= -300 && year <= -30 && (lowRaw.includes("ptolema") || lowRaw.includes("seleuc") || lowRaw.includes("antigon") || lowRaw === "macedonia" || lowRaw === "egypt")) return false;
-    if (year >= -240 && year <= 640 && (lowRaw.includes("parthia") || lowRaw.includes("sasan") || lowRaw.includes("sassan"))) return false;
-    if (year >= 10 && year <= 560 && (lowRaw.includes("roman") || lowRaw.includes("byzant"))) return false;
-    if (year >= 670 && year <= 1030 && (lowRaw.includes("umayyad") || lowRaw.includes("abbasid") || lowRaw.includes("caliphate") || lowRaw.includes("cordoba") || lowRaw.includes("al-andalus") || (year <= 750 && lowRaw.includes("sasan")))) return false;
-    if (year >= 770 && year <= 840 && (lowRaw.includes("frank") || lowRaw.includes("caroling") || lowRaw === "neustria" || lowRaw === "vasconia")) return false;
-    if (year >= 970 && year <= 1510 && (lowRaw.includes("fatimid") || lowRaw.includes("ayyubid") || lowRaw.includes("mamluk"))) return false;
-    if (year >= 1010 && year <= 1060 && (lowRaw.includes("byzant") || lowRaw.includes("eastern roman"))) return false;
-    if (year >= 1070 && year <= 1150 && lowRaw.includes("seljuk")) return false;
-    if (year >= 1510 && year <= 1730 && (lowRaw.includes("safavid") || lowRaw === "persia" || lowRaw === "iran")) return false;
-    if (year >= 1520 && year <= 1810 && lowRaw.includes("ottoman")) return false;
-    if (year >= 1805 && year <= 1814 && (lowRaw.includes("france") || lowRaw.includes("french") || lowRaw.includes("napoleon") || lowRaw.includes("rhine") || lowRaw.includes("warsaw"))) return false;
+    // 案A：欧州・北アフリカ・中東は古代〜近世の元データパズルをそのまま活かし、1878〜1885年（1886 CShapes接続）のみ下地重複を除外！
     if (year >= 1878 && year <= 1885) {
       if (
         lowRaw.includes("german") || lowRaw.includes("prussia") ||
