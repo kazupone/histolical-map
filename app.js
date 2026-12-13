@@ -172,29 +172,31 @@
     "Russia": "#15803d",
     "Soviet Union": "#991b1b",
 
-    // 清（アンバー） → 中華民国（黄） → 中華人民共和国 / 中国共産党（朱赤）
-    "China": "#d97706",
-    "ROC": "#eab308",
+    // 清（黄色系統） → 中華民国（黄） → 中華人民共和国 / 中国共産党（朱赤）
+    "China": "#eab308",
+    "ROC": "#facc15",
     "PRC": "#ef4444",
     "CCP_China": "#ef4444",
 
     // その他共産圏（赤〜ワイン〜コーラル系のトーン違いで固定）
     "German Democratic Republic": "#be123c",
     "Korea, People's Republic of": "#dc2626",
+    "North Korea": "#dc2626",
     "Vietnam, Democratic Republic of": "#f43f5e",
     "Vietnam_Communist": "#f43f5e",
     "Cuba_Communist": "#b91c1c",
     "Mongolia_Communist": "#c2410c",
 
-    // 主要列強・歴史的大国（一貫した象徴カラー）
-    "Germany": "#52606d",
-    "United Kingdom": "#ec4899",
+    // 主要列強・歴史的大国（HoI4/Vic3＆2020年基準の一貫した象徴カラー）
+    "Germany": "#52606d",       // ドイツ・プロイセン・北ドイツ連邦（灰色系統）
+    "Austria": "#8b5cf6",       // オーストリア・神聖ローマ帝国・オーストリア＝ハンガリー（紫系統）
+    "Austria-Hungary": "#8b5cf6",
+    "United Kingdom": "#ec4899",// イギリス・大英帝国（赤〜ローズピンク系統）
     "British Empire": "#ec4899",
-    "France": "#2563eb",
+    "France": "#2563eb",        // フランス・フランク王国（青系統）
     "United States of America": "#0284c7",
-    "United States": "#0284c7",
-    "Italy": "#65a30d",
-    "Austria-Hungary": "#d97706",
+    "United States": "#0284c7", // アメリカ（青系統）
+    "Italy": "#65a30d",         // イタリア・サルデーニャ（緑系統）
     "Spain": "#f59e0b",
     "Portugal": "#10b981",
     "Netherlands": "#f97316",
@@ -203,17 +205,17 @@
     "Sweden": "#0ea5e9",
     "Norway": "#6366f1",
     "Denmark": "#e879f9",
-    "Poland": "#fb7185",
+    "Poland": "#fb7185",        // ポーランド（赤系統）
     "Greece": "#38bdf8",
     "Romania": "#facc15",
     "Bulgaria": "#84cc16",
-    "Serbia": "#8b5cf6",
+    "Serbia": "#a855f7",
     "Ottoman Empire": "#16a34a",
     "Turkey": "#0d9488",
     "Iran": "#14b8a6",
     "Afghanistan": "#78716c",
     "Thailand": "#c084fc",
-    "India": "#fb923c",
+    "India": "#fb923c",         // インド（オレンジ系統）
     "Korea": "#3b82f6",
     "Ethiopia": "#22c55e",
     "Morocco": "#dc2626",
@@ -230,10 +232,46 @@
     "Uruguay": "#60a5fa",
     "Canada": "#f472b6",
     "Australia": "#fb7185",
-    "Roman Empire": "#be123c",
+    "Roman Empire": "#be123c",  // ローマ帝国・共和政ローマ（赤系統）
     "Carthage": "#007c83",
     "Byzantine Empire": "#7e22ce",
     "Mongol Empire": "#4338ca",
+
+    // 2020年世界地図基準で固定化した全現代国カラー（2020→2021および全時代で色ブレを完全防止）
+    "Albania": "#65a30d", "Algeria": "#d97706", "Angola": "#4f46e5", "Armenia": "#0284c7",
+    "Azerbaijan": "#65a30d", "Bahamas": "#9333ea", "Bahrain": "#d97706", "Bangladesh": "#d97706",
+    "Barbados": "#0d9488", "Belarus": "#0891b2", "Belize": "#eab308", "Benin": "#0d9488",
+    "Bhutan": "#16a34a", "Bosnia and Herzegovina": "#9333ea", "Botswana": "#65a30d", "Brunei": "#d97706",
+    "Burkina Faso": "#9333ea", "Burundi": "#65a30d", "Cabo Verde": "#9333ea", "Cambodia": "#64748b",
+    "Cameroon": "#9333ea", "Central African": "#eab308", "Chad": "#2563eb", "Comoros": "#0284c7",
+    "Costa Rica": "#0284c7", "Croatia": "#64748b", "Cyprus": "#64748b", "Czechia": "#0891b2",
+    "DR Congo": "#16a34a", "Djibouti": "#65a30d", "Dominican": "#2563eb", "East Timor": "#c026d3",
+    "Ecuador": "#4f46e5", "El Salvador": "#0891b2", "Equatorial Guinea": "#0d9488", "Eritrea": "#db2777",
+    "Estonia": "#eab308", "Eswatini": "#db2777", "Fiji": "#0d9488", "Finland": "#2563eb",
+    "Gabon": "#65a30d", "Gambia": "#f97316", "Georgia": "#64748b", "Ghana": "#f97316",
+    "Guadeloupe": "#4f46e5", "Guatemala": "#4f46e5", "Guinea": "#eab308", "Guinea-Bissau": "#0891b2",
+    "Guyana": "#65a30d", "Haiti": "#65a30d", "Honduras": "#db2777", "Hungary": "#9333ea",
+    "Iceland": "#f97316", "Indonesia": "#0d9488", "Iraq": "#0284c7", "Ireland": "#0284c7",
+    "Israel": "#0891b2", "Ivory Coast": "#d97706", "Jamaica": "#f97316", "Jordan": "#c026d3",
+    "Kazakhstan": "#2563eb", "Kenya": "#0891b2", "Kosovo": "#0284c7", "Kuwait": "#2563eb",
+    "Kyrgyzstan": "#c026d3", "Laos": "#0284c7", "Latvia": "#0284c7", "Lebanon": "#db2777",
+    "Lesotho": "#16a34a", "Liberia": "#c026d3", "Libya": "#eab308", "Lithuania": "#4f46e5",
+    "Luxembourg": "#64748b", "Madagascar": "#c026d3", "Malawi": "#0284c7", "Malaysia": "#eab308",
+    "Maldives": "#0284c7", "Mali": "#65a30d", "Malta": "#4f46e5", "Martinique": "#0891b2",
+    "Mauritania": "#64748b", "Mauritius": "#eab308", "Moldova": "#db2777", "Mongolia": "#9333ea",
+    "Montenegro": "#db2777", "Mozambique": "#0891b2", "Myanmar": "#4f46e5", "Namibia": "#eab308",
+    "Nepal": "#64748b", "New Caledonia": "#64748b", "New Zealand": "#65a30d", "Nicaragua": "#65a30d",
+    "Niger": "#4f46e5", "Nigeria": "#0891b2", "North Macedonia": "#0d9488", "Oman": "#eab308",
+    "Pakistan": "#65a30d", "Panama": "#0d9488", "Papua New Guinea": "#db2777", "Philippines": "#0284c7",
+    "Puerto Rico": "#64748b", "Qatar": "#9333ea", "Republic of the Congo": "#64748b", "Reunion": "#2563eb",
+    "Rwanda": "#0891b2", "Saudi Arabia": "#64748b", "Senegal": "#9333ea", "Sierra Leone": "#9333ea",
+    "Singapore": "#4f46e5", "Slovakia": "#db2777", "Slovenia": "#4f46e5", "Solomon Islands": "#0284c7",
+    "Somalia": "#2563eb", "South Africa": "#0284c7", "South Sudan": "#f97316", "Sri Lanka": "#eab308",
+    "Sudan": "#4f46e5", "Suriname": "#0d9488", "Syria": "#f97316", "Taiwan": "#db2777",
+    "Tajikistan": "#64748b", "Tanzania": "#db2777", "Togo": "#0891b2", "Trinidad and Tobago": "#2563eb",
+    "Tunisia": "#0284c7", "Turkmenistan": "#eab308", "Uganda": "#c026d3", "Ukraine": "#eab308",
+    "United Arab Emirates": "#0891b2", "Uzbekistan": "#9333ea", "Yemen": "#f97316",
+    "Zambia": "#f97316", "Zimbabwe": "#d97706",
 
     // 中国軍閥・チベット（中華民国・共産党・日本と被らない固定色）
     "Tibet_Faction": "#9333ea",
@@ -647,36 +685,38 @@
       return year >= 1868 && year <= 1945 ? "Empire of Japan" : "Japan";
     }
 
-    // ロシア帝国（緑） → ソ連（1923〜1991・深紅） → ロシア連邦（緑）
-    if (lower === "prussia") return "Germany";
-    if (lower.includes("russia") || lower.includes("soviet") || lower === "ussr" || lower === "muscovy") {
+    // ドイツ系（プロイセン・北ドイツ連邦・ドイツ帝国・西ドイツ・ドイツ連邦共和国は灰色／東ドイツのみ共産赤）
+    // ※ "prussia" に "russia" が含まれるため、必ず Russia より先に判定する！
+    if (lower.includes("germany") || lower.includes("german empire") || lower.includes("german reich") || lower.includes("german federal") || lower.includes("prussia") || lower === "north german confederation") {
+      if (lower.includes("democratic republic")) return "German Democratic Republic";
+      return "Germany";
+    }
+    // ロシア帝国・モスクワ大公国（緑） → ソ連（1923〜1991・深紅） → ロシア連邦（緑）
+    if ((lower.includes("russia") && !lower.includes("prussia")) || lower.includes("soviet") || lower === "ussr" || lower === "muscovy" || lower.includes("moscow")) {
       return year >= 1923 && year <= 1991 ? "Soviet Union" : "Russia";
     }
 
-    // 中国：清など（アンバー） → 中華民国（1912〜1949・黄） → 中華人民共和国（1950〜・朱赤）
+    // 中国：清（黄） → 中華民国（黄） → 中華人民共和国（1950〜・朱赤）
     if (lower === "china" || lower.includes("qing") || lower.includes("republic of china") || lower.includes("people's republic of china")) {
       if (year >= 1950) return "PRC";
       if (year >= 1912) return "ROC";
       return "China";
     }
 
-    // イギリス・フランス・アメリカ・ドイツ・イタリア・オーストリア＝ハンガリーの表記ブレを完全統一
-    if (lower.includes("united kingdom") || lower.includes("great britain") || lower.includes("british empire")) return "United Kingdom";
-    if (lower === "france" || lower.includes("french ")) return "France";
+    // イギリス・フランス・アメリカ・イタリア・オーストリア（神聖ローマ含む）・ルーマニアの系譜＆表記ブレを完全統一
+    if (lower.includes("united kingdom") || lower.includes("great britain") || lower.includes("british empire") || lower === "england" || lower === "kingdom of england") return "United Kingdom";
+    if (lower === "france" || lower.includes("french ") || lower === "kingdom of france") return "France";
     if (lower.includes("united states") || lower === "usa") return "United States";
-    if (lower.includes("germany") || lower.includes("german empire") || lower.includes("german reich") || lower === "prussia") {
-      if (lower.includes("democratic republic")) return "German Democratic Republic";
-      return "Germany";
-    }
-    if (lower === "italy" || lower.includes("italy/") || lower.includes("kingdom of italy")) return "Italy";
-    if (lower.includes("austria-hungary") || lower.includes("austro-hungarian") || lower === "austrian empire") return "Austria-Hungary";
+    if (lower === "italy" || lower.includes("italy/") || lower.includes("kingdom of italy") || lower === "piedmont" || lower.includes("sardinia")) return "Italy";
+    if (lower.includes("austria") || lower.includes("holy roman")) return "Austria";
+    if (lower === "rumania" || lower === "romania" || lower.includes("romania")) return "Romania";
     if (lower.includes("ottoman") || lower === "turkey" || lower.includes("turkey (")) {
       return year <= 1922 ? "Ottoman Empire" : "Turkey";
     }
     if (lower.includes("persia") || lower.includes("iran") || lower.includes("qajar") || lower.includes("safavid")) return "Iran";
     if (lower.includes("frank") || lower.includes("caroling") || lower === "neustria" || lower === "austrasia" || lower === "vasconia") return "France";
     if (lower.includes("byzant") || lower.includes("eastern roman")) return "Byzantine Empire";
-    if (lower.includes("roman") && !lower.includes("holy roman")) return "Roman Empire";
+    if (lower.includes("roman") && !lower.includes("holy roman") && !lower.includes("romania")) return "Roman Empire";
     if (lower.includes("umayyad") || lower.includes("cordoba") || lower.includes("al-andalus")) return "WE_Umayyad";
     if (lower.includes("abbasid")) return "WE_Abbasid";
     if (lower.includes("seljuk")) return "WE_Seljuk";
@@ -689,8 +729,9 @@
     if (lower === "siam" || lower === "thailand") return "Thailand";
     if (lower.includes("ethiopia") || lower.includes("abyssinia")) return "Ethiopia";
     if (lower === "rumania" || lower === "romania") return "Romania";
-    if (lower === "joseon" || lower === "choson" || lower === "korea" || lower === "korean empire") return "Korea";
-    if (lower.includes("spain") || lower.includes("spanish empire")) return "Spain";
+    if (lower === "north korea" || (lower.includes("korea") && lower.includes("people"))) return "North Korea";
+    if (lower === "joseon" || lower === "choson" || lower === "korea" || lower === "korean empire" || lower === "south korea" || lower === "korea, republic of") return "Korea";
+    if (lower.includes("spain") || lower.includes("spanish empire") || lower === "castile" || lower === "aragon") return "Spain";
     if (lower.includes("portugal") || lower.includes("portuguese empire")) return "Portugal";
     if (lower.includes("netherlands") || lower.includes("dutch republic")) return "Netherlands";
     if (lower.includes("sweden")) return "Sweden";
@@ -711,6 +752,32 @@
     if ((lower === "vietnam" || lower === "vietnam, democratic republic of") && year >= 1954) {
       return "Vietnam_Communist";
     }
+
+    // 2020 (CShapes) <-> 2021+ (Natural Earth) の国名表記ゆれを100%同一キーへ統一
+    if (lower.includes("democratic republic of") && lower.includes("congo")) return "DR Congo";
+    if (lower === "congo" || lower === "republic of the congo") return "Republic of the Congo";
+    if (lower === "czech republic" || lower === "czechia") return "Czechia";
+    if (lower.includes("belarus")) return "Belarus";
+    if (lower.includes("bosnia")) return "Bosnia and Herzegovina";
+    if (lower.includes("burkina faso")) return "Burkina Faso";
+    if (lower.includes("cambodia")) return "Cambodia";
+    if (lower.includes("cape verde") || lower.includes("cabo verde")) return "Cabo Verde";
+    if (lower.includes("ivoire") || lower.includes("ivory coast")) return "Ivory Coast";
+    if (lower.includes("kyrgyz")) return "Kyrgyzstan";
+    if (lower.includes("macedonia") && year >= 1991) return "North Macedonia";
+    if (lower.includes("madagascar")) return "Madagascar";
+    if (lower.includes("myanmar") || lower.includes("burma")) return "Myanmar";
+    if (lower.includes("serbia")) return "Serbia";
+    if (lower.includes("sri lanka") || lower.includes("ceylon")) return "Sri Lanka";
+    if (lower.includes("surinam")) return "Suriname";
+    if (lower.includes("swaziland") || lower.includes("eswatini")) return "Eswatini";
+    if (lower.includes("tanzania")) return "Tanzania";
+    if (lower.includes("bahamas")) return "Bahamas";
+    if (lower.includes("yemen")) return "Yemen";
+    if (lower.includes("zimbabwe") || lower.includes("rhodesia")) return "Zimbabwe";
+    if (lower.includes("new caledonia")) return "New Caledonia";
+    if (lower.includes("central african")) return "Central African";
+    if (lower.includes("dominican republic")) return "Dominican";
 
     for (const rule of window.YEARLY_NAME_RULES || []) {
       if (rule.match.some((m) => m.toLowerCase() === lower)) {
