@@ -82,11 +82,11 @@
       }
     ),
     dark: L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",
       {
-        maxZoom: 10,
-        subdomains: "abcd",
-        attribution: "&copy; CARTO | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
+        maxZoom: 8,
+        className: "dark-basemap-tiles",
+        attribution: "Tiles &copy; Esri | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
       }
     ),
     satellite: L.tileLayer(

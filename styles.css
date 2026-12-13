@@ -1219,6 +1219,10 @@ body {
   color: #1a73e8 !important;
 }
 
+.dark-basemap-tiles {
+  filter: brightness(0.32) contrast(1.28) saturate(0.22);
+}
+
 /* 下部：Google Maps 風フローティング・タイムライン */
 .timeline-bar {
   left: 14px !important;
