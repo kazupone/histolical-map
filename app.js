@@ -1425,12 +1425,30 @@
     polityListCount.textContent = `${filtered.length} / ${currentPolities.length}`;
     polityList.innerHTML = "";
 
-    if (filtered.length === 0) {
-      polityList.innerHTML = `<p class="empty-note">見つからなかったよ。日本語でも英語でも検索できるよ！</p>`;
+    if (filtered.length === 0 && parseYearInput(politySearch.value) === null) {
+      polityList.innerHTML = `<p class="empty-note">見つからなかったよ。国名（日本語・英語）や年号（1945, BC220）で検索できるよ！</p>`;
       return;
     }
 
     const fragment = document.createDocumentFragment();
+    const parsedSearchYear = parseYearInput(politySearch.value);
+    if (parsedSearchYear !== null) {
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "list-item";
+      jumpBtn.innerHTML = `
+        <span class="color-dot" style="background:#1a73e8"></span>
+        <span class="list-item-name">⏱️ ${formatYear(parsedSearchYear)} へジャンプ</span>
+        <span class="list-item-sub">Enter</span>
+      `;
+      jumpBtn.addEventListener("click", () => {
+        stopPlayback();
+        setYear(parsedSearchYear, true);
+        politySearch.value = "";
+        if (searchDropdownEl) searchDropdownEl.classList.add("hidden");
+      });
+      fragment.appendChild(jumpBtn);
+    }
     filtered.forEach((polity) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1736,6 +1754,18 @@
     renderPolityList();
     if (searchDropdownEl) searchDropdownEl.classList.remove("hidden");
   });
+  politySearch.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const parsed = parseYearInput(politySearch.value);
+      if (parsed !== null) {
+        e.preventDefault();
+        stopPlayback();
+        setYear(parsed, true);
+        politySearch.value = "";
+        if (searchDropdownEl) searchDropdownEl.classList.add("hidden");
+      }
+    }
+  });
   if (politySearch && searchDropdownEl) {
     politySearch.addEventListener("focus", () => {
       renderPolityList();
@@ -1767,25 +1797,27 @@
       .replace(/[－ー−]/g, "-")
       .trim();
     if (!s) return null;
-    const isBC = /^(bc|b\.c\.|紀元前|前|-)/i.test(s);
-    const m = s.match(/(\d{1,4})/);
+    // 年号らしい入力のみ受理（国名に数字が混ざるケースを誤爆させない）
+    const m = s.match(/^(bc|b\.c\.|ad|a\.d\.|紀元前|前|西暦|-)?\s*(\d{1,4})\s*年?$/i);
     if (!m) return null;
-    let num = parseInt(m[1], 10);
+    const prefix = (m[1] || "").toLowerCase();
+    const isBC = prefix === "bc" || prefix === "b.c." || prefix === "紀元前" || prefix === "前" || prefix === "-";
+    let num = parseInt(m[2], 10);
     if (!Number.isFinite(num)) return null;
     if (isBC) num = -num;
     if (num === 0) num = 1;
     return Math.max(MIN_YEAR, Math.min(MAX_YEAR, num));
   }
   function openYearJump() {
-    if (!yearJumpInput || !yearBadge) return;
+    if (!yearJumpInput || !currentYearBadge) return;
     yearJumpInput.value = currentYear < 0 ? `BC${Math.abs(currentYear)}` : String(currentYear);
-    yearBadge.classList.add("hidden");
+    currentYearBadge.classList.add("hidden");
     yearJumpInput.classList.remove("hidden");
     yearJumpInput.focus();
     yearJumpInput.select();
   }
   function closeYearJump(commit) {
-    if (!yearJumpInput || !yearBadge) return;
+    if (!yearJumpInput || !currentYearBadge) return;
     if (commit) {
       const parsed = parseYearInput(yearJumpInput.value);
       if (parsed !== null) {
@@ -1794,10 +1826,10 @@
       }
     }
     yearJumpInput.classList.add("hidden");
-    yearBadge.classList.remove("hidden");
+    currentYearBadge.classList.remove("hidden");
   }
-  if (yearBadge && yearJumpInput) {
-    yearBadge.addEventListener("click", openYearJump);
+  if (currentYearBadge && yearJumpInput) {
+    currentYearBadge.addEventListener("click", openYearJump);
     yearJumpInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
