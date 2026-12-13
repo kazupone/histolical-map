@@ -72,20 +72,12 @@
   });
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
-  // 背景地図3種（現代の国境・文字なし）
+  // 背景地図2種（現代の国境・文字なし）
   const baseLayers = {
     physical: L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",
       {
         maxZoom: 8,
-        attribution: "Tiles &copy; Esri | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
-      }
-    ),
-    dark: L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",
-      {
-        maxZoom: 8,
-        className: "dark-basemap-tiles",
         attribution: "Tiles &copy; Esri | Data: historical-basemaps & CShapes 2.0 (ETH Zurich)"
       }
     ),
