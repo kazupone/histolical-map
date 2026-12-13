@@ -57,6 +57,18 @@ if (process.argv[2]) {
     check(-6.27,36.52,b>206?carthage:roman);
   }
   console.log("紀元前509〜27年のローマ・カルタゴと西地中海の帰属検査に合格。");
+  for(const y of [250,260,270,280,290,300,310,320,330,340,350,360,370,380,390,394,395,400]){
+    const snap=HistoryMap.snapshot(y,list);
+    if(!cache.has(snap.file))cache.set(snap.file,JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    const features=HistoryMap.historical(cache.get(snap.file),y,snap.year).features;
+    assert.equal(features.filter(f=>f.properties.NAME==="Roman Empire").length,y<395?1:0);
+    for(const [x,z,side] of [[12.49,41.9,"Western"],[2.35,48.85,"Western"],[28.97,41,"Eastern"],[31,30,"Eastern"]]){
+      const expected=y<395?"Roman Empire":side+" Roman Empire";
+      assert.ok(POLITY_JP_DICT[expected].jp.includes("ローマ"));
+      assert.deepEqual(names(features,x,z),[expected],y+" "+x);
+    }
+  }
+  console.log("250〜400年のローマ帝国と東西分裂の表示検査に合格。");
   assert.match(POLITY_JP_DICT["Empire of Alexander"].jp,/マケドニア/);
   for (const y of [-500,-400,-350,-340,-330,-323,-320,-300]) {
     const snap=HistoryMap.snapshot(y,list);

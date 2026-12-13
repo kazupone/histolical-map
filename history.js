@@ -117,6 +117,16 @@ window.HistoryMap = (() => {
     const replacements=europe?cuts[source]:null;
     for(const f of base.features) {
       const n=f.properties.NAME;
+      // 四帝統治の管区名を未訳の別国家として扱わない。395年以前は東西も一括表示。
+      if((source===300 && n?.startsWith("Rome (")) ||
+         (source===400 && y<395 && (n==="Western Roman Empire" || n==="Eastern Roman Empire"))){
+        if(!seen.has("Roman Empire")){
+          features.push(feature("Roman Empire",republic.imperialRome[source],"Roman Empire",
+            "複数の皇帝による分担統治や一時的な分離政権を含め、帝国全体の範囲を概略で表示。"));
+          seen.add("Roman Empire");
+        }
+        continue;
+      }
       if(source===-1 && n==="Roman Empire"){
         features.push({...f,geometry:republic.pool[republic.empire]});
         continue;
