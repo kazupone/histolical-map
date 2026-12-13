@@ -1757,6 +1757,59 @@
     drawerCloseBtn.addEventListener("click", () => sidePanelEl.classList.add("hidden"));
   }
 
+  // 左上の年代ピルをクリックして西暦・紀元前を直接入力＆ジャンプ
+  const yearJumpInput = document.getElementById("year-jump-input");
+  function parseYearInput(raw) {
+    if (!raw) return null;
+    // 全角数字・マイナス・スペースを半角へ正規化
+    const s = String(raw)
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[－ー−]/g, "-")
+      .trim();
+    if (!s) return null;
+    const isBC = /^(bc|b\.c\.|紀元前|前|-)/i.test(s);
+    const m = s.match(/(\d{1,4})/);
+    if (!m) return null;
+    let num = parseInt(m[1], 10);
+    if (!Number.isFinite(num)) return null;
+    if (isBC) num = -num;
+    if (num === 0) num = 1;
+    return Math.max(MIN_YEAR, Math.min(MAX_YEAR, num));
+  }
+  function openYearJump() {
+    if (!yearJumpInput || !yearBadge) return;
+    yearJumpInput.value = currentYear < 0 ? `BC${Math.abs(currentYear)}` : String(currentYear);
+    yearBadge.classList.add("hidden");
+    yearJumpInput.classList.remove("hidden");
+    yearJumpInput.focus();
+    yearJumpInput.select();
+  }
+  function closeYearJump(commit) {
+    if (!yearJumpInput || !yearBadge) return;
+    if (commit) {
+      const parsed = parseYearInput(yearJumpInput.value);
+      if (parsed !== null) {
+        stopPlayback();
+        setYear(parsed, true);
+      }
+    }
+    yearJumpInput.classList.add("hidden");
+    yearBadge.classList.remove("hidden");
+  }
+  if (yearBadge && yearJumpInput) {
+    yearBadge.addEventListener("click", openYearJump);
+    yearJumpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        closeYearJump(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeYearJump(false);
+      }
+    });
+    yearJumpInput.addEventListener("blur", () => closeYearJump(true));
+  }
+
   // 出典・参考文献・ライセンスモーダル
   const creditsBtn = document.getElementById("credits-btn");
   const creditsModal = document.getElementById("credits-modal");
