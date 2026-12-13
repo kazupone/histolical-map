@@ -1520,14 +1520,15 @@
     `;
   }
 
-  // 地中海以外の独自領域は10年単位のデータなので、年次選択時も前後の空白を作らない。
-  function ancientStep(y) {return y>=-509 && y<=-1;}
-  function regionalYear(y) {return ancientStep(y) ? Math.round(y/10)*10 : y;}
-  const timelineStops=[...new Set([...preModernSnapshots.map(s=>s.year<1800 && !ancientStep(s.year)?Math.round(s.year/10)*10:s.year),
-    ...HistoryMap.republicYears,-264,-201,-149,-146,-27,1885,1886,1895,1900,1910,1914,1920,1938,1945,1960,1991,2000,2026])].sort((a,b)=>a-b);
+  // 1800年以前は一律10年刻み、1800年以降は1年刻みに統一
+  function regionalYear(y) {return y;}
+  const timelineStops=[...new Set([
+    ...preModernSnapshots.map(s=>s.year),
+    -260,-200,-150,-140,-30,1885,1886,1895,1900,1910,1914,1920,1938,1945,1960,1991,2000,2026
+  ].map(y=>y<1800?Math.min(1790,Math.round(y/10)*10):y))].sort((a,b)=>a-b);
   async function setYear(year, immediate = false) {
     let target = Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.round(year)));
-    if (target < 1800 && !ancientStep(target)) target = Math.min(1790, Math.round(target / 10) * 10);
+    if (target < 1800) target = Math.min(1790, Math.round(target / 10) * 10);
     const myToken = ++fetchToken;
     clearTimeout(debounceTimer);
     loadingPill.classList.add("hidden");
@@ -1675,13 +1676,13 @@
 
   btnMinus1.addEventListener("click", () => {
     stopPlayback();
-    const next = ancientStep(currentYear) || currentYear===0 || currentYear>1800 ? currentYear-1 : currentYear-10;
+    const next = currentYear > 1800 ? currentYear - 1 : currentYear - 10;
     setYear(next, true);
   });
 
   btnPlus1.addEventListener("click", () => {
     stopPlayback();
-    const next = ancientStep(currentYear) || currentYear===-510 || currentYear>=1800 ? currentYear+1 : currentYear+10;
+    const next = currentYear >= 1800 ? currentYear + 1 : currentYear + 10;
     setYear(next, true);
   });
 
