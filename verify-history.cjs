@@ -40,6 +40,25 @@ console.log("1886〜2019年の同名重複なし。近現代の検査地点も�
 if (process.argv[2]) {
   const cache=new Map();
   const list=MAP_SNAPSHOTS.filter(t=>t.year<1886);
+  assert.match(POLITY_JP_DICT["Empire of Alexander"].jp,/マケドニア/);
+  for (const y of [-500,-400,-350,-340,-330,-323,-320,-300]) {
+    const snap=HistoryMap.snapshot(y,list);
+    const file=path.join(process.argv[2],snap.file);
+    if (!fs.existsSync(file)) continue;
+    const features=HistoryMap.historical(JSON.parse(fs.readFileSync(file)),y,snap.year).features;
+    const pella=names(features,22.52,40.76);
+    assert.equal(pella.length,1);
+    if (y<=-340) {
+      assert.match(pella[0],/マケドニア/);
+      assert.deepEqual(names(features,23.72,37.98),["Greek city-states"]);
+    } else if(y<=-323) {
+      assert.equal(pella[0],"Empire of Alexander");
+      assert.deepEqual(names(features,44.42,32.54),pella);
+    } else if(y===-300) {
+      assert.deepEqual(names(features,44.42,32.54),["Seleucid Kingdom"]);
+      assert.deepEqual(names(features,31.24,30.04),["Ptolemaic Kingdom"]);
+    } else assert.match(pella[0],/後継者/);
+  }
   for (let year=1800;year<=1885;year++) {
     const snap=HistoryMap.snapshot(year,list);
     if (!cache.has(snap.file)) cache.set(snap.file, JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));

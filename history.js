@@ -35,7 +35,7 @@ window.HistoryMap = (() => {
   }
   function snapshot(y,list) {
     // 政権交代をまたぐ先取りを抑止。地域別補正は下で合成する。
-    const windows=[[-50,-28,-100],[451,475,400],[642,660,700],[711,750,700],
+    const windows=[[-360,-340,-400],[-50,-28,-100],[451,475,400],[642,660,700],[711,750,700],
       [1497,1525,1500],[1750,1775,1715],[1800,1814,1800],[1815,1847,1815],[1848,1885,1880]];
     const forced=windows.find(([a,b])=>y>=a&&y<=b);
     return forced ? list.find(t=>t.year===forced[2]) :
@@ -85,6 +85,21 @@ window.HistoryMap = (() => {
     const replacements=europe?cuts[source]:null;
     for(const f of base.features) {
       const n=f.properties.NAME;
+      // ペラを含む本土だけを分割。西地中海のギリシア植民市は残す。
+      if(y>=-500 && (source===-500 || source===-400) && n==="Greek city-states" &&
+          f.geometry.type==="MultiPolygon" && f.geometry.coordinates.some(poly=>poly[0].some(([x,z])=>x>21 && x<25 && z>39 && z<42))){
+        const stage=y<=-450?"core":y<=-360?"kingdom":"philip";
+        const [land,rest]=window.ATLAS.macedon[stage];
+        const title=y<=-360?"マケドニア王国":"マケドニア王国（フィリッポス2世）";
+        features.push({...f,geometry:rest},feature(title,land,"WE_Macedon",
+          "アイガイとペラを中心とする王国。王国の中核とフィリッポス2世の拡張を段階的に示す概略図。"));
+        continue;
+      }
+      if(n==="Empire of Alexander" && y>-323){
+        features.push(feature("マケドニア帝国（後継者の分立期）",f.geometry,"WE_Macedon",
+          "大王の死後、後継者たちが各地を分割統治。塗りは旧帝国の範囲で、統一された実効支配を示さない。"));
+        continue;
+      }
       const add=(key,name,subject=name)=>{
         if(regions[key].coordinates.length)features.push(feature(name,regions[key],subject,"独立前後の近い時代の領域を用いた概略。係争地や統治の及ばない地域を含む場合があります。"));
       };

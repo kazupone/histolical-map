@@ -641,6 +641,7 @@
     if (!name) return "unknown";
     const lower = name.trim().toLowerCase();
 
+    if (["empire of alexander","macedonian empire","macedon","macedon and hellenic league","kingdom of kassander"].includes(lower)) return "WE_Macedon";
     // 日本（全時代ローズ紅で一貫）
     if (lower.includes("japan") || lower.includes("tokugawa") || lower === "yamato" || lower === "kamakura" || lower === "ashikaga") {
       return year >= 1868 && year <= 1945 ? "Empire of Japan" : "Japan";
@@ -1121,7 +1122,7 @@
 
         // 上位支配国の日本語名
         let subjectJp = "";
-        if (!p.atlas && subject && subject !== rawName) {
+        if (!p.atlas && subject && subject !== "WE_Macedon" && subject !== rawName) {
           const sInfo = resolvePolityInfo(subject, subject, currentYear);
           subjectJp = sInfo.displayName;
         }
@@ -1445,7 +1446,7 @@
   // 独自領域が10年単位の時期は従来の刻みを維持。1800年から年次表示。
   async function setYear(year, immediate = false) {
     let target = Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.round(year)));
-    if (target < 1800) target = Math.min(1790, Math.round(target / 10) * 10);
+    if (target < 1800 && target !== -323) target = Math.min(1790, Math.round(target / 10) * 10);
     const myToken = ++fetchToken;
     clearTimeout(debounceTimer);
     loadingPill.classList.add("hidden");
@@ -1532,7 +1533,7 @@
   function jumpSnapshot(delta) {
     stopPlayback();
     const allYears = [
-      ...preModernSnapshots.map((s) => s.year < 1800 ? Math.round(s.year/10)*10 : s.year), 1885,
+      ...preModernSnapshots.map((s) => s.year < 1800 && s.year !== -323 ? Math.round(s.year/10)*10 : s.year), 1885,
       1886, 1895, 1900, 1910, 1914, 1920, 1938, 1945, 1960, 1991, 2000, 2026
     ];
     if (delta > 0) {
@@ -1578,7 +1579,8 @@
   // イベントリスナー
   yearSlider.addEventListener("input", (e) => {
     stopPlayback();
-    setYear(Number(e.target.value), false);
+    const year=Number(e.target.value);
+    setYear(Math.abs(year + 323)<=1 ? -323 : year, false);
   });
 
   btnMinus10.addEventListener("click", () => {
@@ -1593,13 +1595,13 @@
 
   btnMinus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear <= 1800 ? currentYear - 10 : currentYear - 1;
+    const next = currentYear === -320 ? -323 : currentYear <= 1800 ? currentYear - 10 : currentYear - 1;
     setYear(next, true);
   });
 
   btnPlus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear < 1800 ? currentYear + 10 : currentYear + 1;
+    const next = currentYear === -330 ? -323 : currentYear === -323 ? -320 : currentYear < 1800 ? currentYear + 10 : currentYear + 1;
     setYear(next, true);
   });
 
