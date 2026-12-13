@@ -25,6 +25,7 @@ body {
   height: 100%;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .app-shell {
@@ -36,6 +37,7 @@ body {
   height: 100%;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* ヘッダー */
@@ -1177,6 +1179,14 @@ body {
   color: #1a73e8 !important;
 }
 
+.gmap-settings-group {
+  display: contents;
+}
+
+.mobile-settings-btn {
+  display: none !important;
+}
+
 /* 右側：スライドイン詳細ドロワー（Google Maps 情報パネル風） */
 .gmap-drawer {
   position: fixed !important;
@@ -1282,5 +1292,307 @@ body {
   }
   .gmap-legend {
     display: none;
+  }
+}
+
+/* ===== v11.8 スマホ専用最適化（767px以下のみ・PC/タブレットは変更なし） ===== */
+@media (max-width: 767px) {
+  /* 旧820pxルールの解除：スマホでも地図を100%フルスクリーン固定 */
+  html,
+  body {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .app-shell.gmap-shell {
+    position: fixed;
+    inset: 0;
+    height: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .gmap-main .map-stage {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* 左上：年代ピル＋検索バーをスリムに全幅配置 */
+  .gmap-top-left {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    gap: 6px;
+  }
+
+  .gmap-era-card {
+    width: 100%;
+    max-width: none !important;
+    padding: 4px 10px 4px 5px !important;
+    gap: 8px;
+    border-radius: 22px !important;
+  }
+
+  .gmap-era-card .era-year-badge {
+    font-size: 13px !important;
+    padding: 5px 11px !important;
+    flex-shrink: 0;
+  }
+
+  .year-jump-input {
+    width: 124px;
+    height: 32px;
+    font-size: 16px; /* iOS Safari 自動ズーム防止 */
+    padding: 0 10px;
+  }
+
+  .gmap-era-card .era-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .gmap-era-card .era-snapshot-row {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .gmap-era-card .snapshot-chip {
+    font-size: 10.5px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gmap-era-card .polity-count-chip {
+    font-size: 10px !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .gmap-era-card .era-note {
+    display: none;
+  }
+
+  .gmap-search-wrap {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .gmap-search-box {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+  }
+
+  .gmap-search-input {
+    font-size: 16px; /* iOS Safari 自動ズーム防止 */
+  }
+
+  .gmap-search-input::placeholder {
+    font-size: 13px;
+  }
+
+  .gmap-search-dropdown {
+    top: 45px;
+  }
+
+  .gmap-dropdown-list {
+    max-height: 38dvh;
+  }
+
+  .gmap-dropdown-list .list-item {
+    padding: 10px 10px;
+    font-size: 13.5px;
+  }
+
+  /* ローディング表示をトップバー下の中央に */
+  .loading-pill {
+    top: calc(max(8px, env(safe-area-inset-top)) + 92px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 11.5px;
+    padding: 6px 12px;
+  }
+
+  /* スマホはピンチズーム標準のためズームボタンを隠して地図を広く見せる */
+  .leaflet-control-zoom {
+    display: none !important;
+  }
+
+  /* 右下のコントロール群：⚙️設定トグル＋📜詳細の2ボタンに集約 */
+  .gmap-top-right {
+    top: auto;
+    bottom: calc(110px + env(safe-area-inset-bottom));
+    right: 8px;
+    left: auto;
+    max-width: calc(100vw - 16px);
+    gap: 6px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 910;
+  }
+
+  .mobile-settings-btn {
+    display: inline-flex !important;
+    height: 36px;
+    padding: 0 12px !important;
+  }
+
+  .gmap-drawer-btn {
+    height: 36px;
+    padding: 0 12px !important;
+  }
+
+  .gmap-settings-group {
+    display: none;
+    position: absolute;
+    bottom: 44px;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: min(230px, calc(100vw - 24px));
+    padding: 10px;
+    border-radius: 16px;
+    background: rgba(15, 25, 38, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(12px);
+    z-index: 940;
+  }
+
+  .gmap-settings-group.open {
+    display: flex;
+  }
+
+  .gmap-settings-group .gmap-pill {
+    width: 100%;
+    justify-content: space-between;
+    height: 38px;
+    padding: 0 12px !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+  }
+
+  .gmap-settings-group .gmap-pill input[type="range"] {
+    width: 110px;
+  }
+
+  /* 詳細ドロワー：Google Maps モバイル風のボトムシート表示 */
+  .gmap-drawer {
+    top: auto !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(108px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-height: 50dvh !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    padding: 10px !important;
+    z-index: 930;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gmap-drawer .detail-card h2 {
+    font-size: 15px;
+  }
+
+  .gmap-drawer .detail-desc {
+    font-size: 12.5px;
+  }
+
+  .gmap-drawer .events-card {
+    max-height: 140px;
+  }
+
+  /* タイムライン：1行ボタン＋指で操作しやすいスライダー＋重ならない年号目盛り */
+  .timeline-bar {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding: 7px 10px 6px !important;
+    gap: 5px;
+    border-radius: 16px !important;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .timeline-controls {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .step-btn,
+  .play-btn {
+    padding: 6px 6px;
+    min-height: 32px;
+    font-size: 11px;
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .play-btn {
+    flex: 1.45;
+    min-width: 0;
+  }
+
+  .slider-wrap {
+    gap: 3px;
+  }
+
+  #year-slider {
+    height: 22px;
+    touch-action: pan-x;
+  }
+
+  .snapshot-markers {
+    height: 18px;
+  }
+
+  .snap-btn {
+    font-size: 9.5px;
+    padding: 1px 2px;
+  }
+
+  /* 狭い画面で年号ラベルが重ならないように1つ飛ばしで間引き */
+  .snapshot-markers .snap-btn:nth-child(even) {
+    display: none;
+  }
+
+  /* 出典モーダル：スマホのセーフエリア対応 */
+  .credits-modal {
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .credits-dialog {
+    max-height: 86dvh;
+    border-radius: 14px;
+  }
+
+  .credits-header {
+    padding: 12px 14px;
+  }
+
+  .credits-header h2 {
+    font-size: 15px;
+  }
+
+  .credits-body {
+    padding: 12px 14px 16px;
   }
 }

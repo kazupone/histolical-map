@@ -1190,10 +1190,12 @@
           ? `<span class="tooltip-sub">${rawName}</span>`
           : "";
         const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
-        layer.bindTooltip(
-          `${displayName}${subLine}<span class="tooltip-sub">${isEthnicOrCultureOnly(rawName,displayName)?"文化・居住域（推定）":"国家・文明"}${subjText}</span>`,
-          { sticky: true, className: "polity-tooltip" }
-        );
+        if (!isTouchOnly) {
+          layer.bindTooltip(
+            `${displayName}${subLine}<span class="tooltip-sub">${isEthnicOrCultureOnly(rawName,displayName)?"文化・居住域（推定）":"国家・文明"}${subjText}</span>`,
+            { sticky: true, className: "polity-tooltip" }
+          );
+        }
 
         // 同じ日本語名になった同一国は1つに完全統合（二重表示を根絶！）
         const key = displayName;
@@ -1289,10 +1291,12 @@
               ? `実効支配勢力（中国共産党）`
               : `戦時占領地（支配: ${p.patronJp}）`;
 
-          layer.bindTooltip(
-            `${p.name}<span class="tooltip-sub">${p.en}</span><span class="tooltip-sub">${typeLabel}</span>`,
-            { sticky: true, className: "polity-tooltip" }
-          );
+          if (!isTouchOnly) {
+            layer.bindTooltip(
+              `${p.name}<span class="tooltip-sub">${p.en}</span><span class="tooltip-sub">${typeLabel}</span>`,
+              { sticky: true, className: "polity-tooltip" }
+            );
+          }
 
           const polityObj = {
             key: `puppet||${p.id}`,
@@ -1743,6 +1747,9 @@
     }
   });
 
+  // タッチ専用端末の判定（スマホでホバーツールチップが指の下に残るのを防止）
+  const isTouchOnly = Boolean(window.matchMedia && window.matchMedia("(hover: none)").matches);
+
   // Google Maps 風：検索ドロップダウン＆詳細ドロワー開閉
   const sidePanelEl = document.getElementById("side-panel");
   const drawerToggleBtn = document.getElementById("drawer-toggle-btn");
@@ -1750,6 +1757,24 @@
   const searchDropdownEl = document.getElementById("search-dropdown");
   const searchDropdownClose = document.getElementById("search-dropdown-close");
   const gmapSearchWrap = document.getElementById("gmap-search-wrap");
+  const mobileSettingsBtn = document.getElementById("mobile-settings-btn");
+  const gmapSettingsGroup = document.getElementById("gmap-settings-group");
+  const gmapTopRight = document.getElementById("gmap-top-right");
+
+  const closeMobileSettings = () => {
+    if (gmapSettingsGroup) gmapSettingsGroup.classList.remove("open");
+    if (mobileSettingsBtn) mobileSettingsBtn.setAttribute("aria-expanded", "false");
+  };
+
+  if (mobileSettingsBtn && gmapSettingsGroup) {
+    mobileSettingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !gmapSettingsGroup.classList.contains("open");
+      gmapSettingsGroup.classList.toggle("open", willOpen);
+      mobileSettingsBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen && sidePanelEl) sidePanelEl.classList.add("hidden");
+    });
+  }
 
   politySearch.addEventListener("input", () => {
     renderPolityList();
@@ -1763,12 +1788,14 @@
         stopPlayback();
         setYear(parsed, true);
         politySearch.value = "";
+        politySearch.blur();
         if (searchDropdownEl) searchDropdownEl.classList.add("hidden");
       }
     }
   });
   if (politySearch && searchDropdownEl) {
     politySearch.addEventListener("focus", () => {
+      closeMobileSettings();
       renderPolityList();
       searchDropdownEl.classList.remove("hidden");
     });
@@ -1780,13 +1807,28 @@
     if (searchDropdownEl && gmapSearchWrap && !gmapSearchWrap.contains(e.target)) {
       searchDropdownEl.classList.add("hidden");
     }
+    if (gmapSettingsGroup && gmapTopRight && !gmapTopRight.contains(e.target)) {
+      closeMobileSettings();
+    }
   });
   if (drawerToggleBtn && sidePanelEl) {
-    drawerToggleBtn.addEventListener("click", () => sidePanelEl.classList.toggle("hidden"));
+    drawerToggleBtn.addEventListener("click", () => {
+      closeMobileSettings();
+      sidePanelEl.classList.toggle("hidden");
+    });
   }
   if (drawerCloseBtn && sidePanelEl) {
     drawerCloseBtn.addEventListener("click", () => sidePanelEl.classList.add("hidden"));
   }
+
+  // 画面回転・リサイズ時に地図の描画領域を再計算（スマホ回転時のグレー欠け防止）
+  let resizeRaf = 0;
+  const handleViewportResize = () => {
+    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => map.invalidateSize());
+  };
+  window.addEventListener("resize", handleViewportResize);
+  window.addEventListener("orientationchange", () => setTimeout(handleViewportResize, 180));
 
   // 左上の年代ピルをクリックして西暦・紀元前を直接入力＆ジャンプ
   const yearJumpInput = document.getElementById("year-jump-input");
@@ -1848,7 +1890,7 @@
   const creditsModal = document.getElementById("credits-modal");
   const creditsClose = document.getElementById("credits-close");
   const creditsBackdrop = document.getElementById("credits-backdrop");
-  const openCredits = () => { if (creditsModal) creditsModal.classList.remove("hidden"); };
+  const openCredits = () => { closeMobileSettings(); if (creditsModal) creditsModal.classList.remove("hidden"); };
   const closeCredits = () => { if (creditsModal) creditsModal.classList.add("hidden"); };
   if (creditsBtn) creditsBtn.addEventListener("click", openCredits);
   if (creditsClose) creditsClose.addEventListener("click", closeCredits);

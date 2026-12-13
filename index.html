@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="紀元前3000年から2026年まで、世界の国家・帝国・王朝の領土変遷を本物の地図上で追えるインタラクティブ世界史マップ（CHRONO ATLAS）。" />
   <meta property="og:title" content="CHRONO ATLAS — 紀元前3000年〜2026年 動く世界史マップ" />
   <meta property="og:description" content="古代文明・戦国七雄・三国志・ローマ帝国・唐・オスマン帝国・大戦・現代まで、学術地図とETH CShapes 2.0で領土変遷を可視化。" />
@@ -14,7 +14,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="styles.css?v=127" />
+  <link rel="stylesheet" href="styles.css?v=130" />
 </head>
 <body>
   <div class="app-shell gmap-shell">
@@ -69,35 +69,41 @@
         </div>
 
         <!-- 右上：Google Maps 風フローティング・コントロールピル -->
-        <div class="gmap-top-right">
-          <label class="gmap-pill province-toggle" title="世界中の州・省・県（4,596プロヴィンス）の境界線を表示">
-            <input id="province-checkbox" type="checkbox" checked />
-            <span>🗺️ 省境</span>
-          </label>
+        <div class="gmap-top-right" id="gmap-top-right">
+          <div class="gmap-settings-group" id="gmap-settings-group">
+            <label class="gmap-pill province-toggle" title="世界中の州・省・県（4,596プロヴィンス）の境界線を表示">
+              <input id="province-checkbox" type="checkbox" checked />
+              <span>🗺️ 省境</span>
+            </label>
 
-          <label class="gmap-pill wartime-toggle" title="WW1(1914-1918) / WW2(1937-1944)の戦時領土拡大を反映">
-            <input id="wartime-checkbox" type="checkbox" checked />
-            <span>⚔️ 戦時</span>
-          </label>
+            <label class="gmap-pill wartime-toggle" title="WW1(1914-1918) / WW2(1937-1944)の戦時領土拡大を反映">
+              <input id="wartime-checkbox" type="checkbox" checked />
+              <span>⚔️ 戦時</span>
+            </label>
 
-          <label class="gmap-pill basemap-picker" title="背景地図を切り替え">
-            <select id="basemap-select">
-              <option value="physical" selected>⛰️ 地形図</option>
-              <option value="satellite">🛰️ 衛星写真</option>
-            </select>
-          </label>
+            <label class="gmap-pill basemap-picker" title="背景地図を切り替え">
+              <select id="basemap-select">
+                <option value="physical" selected>⛰️ 地形図</option>
+                <option value="satellite">🛰️ 衛星写真</option>
+              </select>
+            </label>
 
-          <label class="gmap-pill opacity-control" title="領土の色の濃さ">
-            <span>濃さ</span>
-            <input id="opacity-slider" type="range" min="15" max="85" value="52" />
-          </label>
+            <label class="gmap-pill opacity-control" title="領土の色の濃さ">
+              <span>濃さ</span>
+              <input id="opacity-slider" type="range" min="15" max="85" value="52" />
+            </label>
+
+            <button id="credits-btn" class="gmap-pill credits-btn" type="button" title="出典・参考文献・ライセンスを表示">
+              ⓘ 出典
+            </button>
+          </div>
+
+          <button id="mobile-settings-btn" class="gmap-pill mobile-settings-btn" type="button" aria-expanded="false" title="地図の表示設定を開く">
+            ⚙️ 設定
+          </button>
 
           <button id="drawer-toggle-btn" class="gmap-pill gmap-drawer-btn" type="button" title="詳細＆歴史イベントパネルを開閉">
             📜 詳細・出来事
-          </button>
-
-          <button id="credits-btn" class="gmap-pill credits-btn" type="button" title="出典・参考文献・ライセンスを表示">
-            ⓘ 出典
           </button>
         </div>
 
@@ -150,9 +156,9 @@
       <div class="timeline-controls">
         <button id="btn-prev-snap" class="step-btn" title="前の時代へ" type="button">⏮</button>
         <button id="btn-minus-10" class="step-btn" title="10年戻る" type="button">-10年</button>
-        <button id="btn-minus-1" class="step-btn" title="1年戻る（紀元前509〜1年・1800年以降。ほかは10年）" type="button">-1年</button>
+        <button id="btn-minus-1" class="step-btn" title="1年戻る（1800年以降。それ以前は10年）" type="button">-1年</button>
         <button id="btn-play" class="play-btn" title="自動再生 / 停止" type="button">▶ 再生</button>
-        <button id="btn-plus-1" class="step-btn" title="1年進む（紀元前509〜1年・1800年以降。ほかは10年）" type="button">+1年</button>
+        <button id="btn-plus-1" class="step-btn" title="1年進む（1800年以降。それ以前は10年）" type="button">+1年</button>
         <button id="btn-plus-10" class="step-btn" title="10年進む" type="button">+10年</button>
         <button id="btn-next-snap" class="step-btn" title="次の時代へ" type="button">⏭</button>
       </div>
@@ -281,6 +287,6 @@
   <script src="modern-data.js?v=120"></script>
   <script src="mediterranean.js?v=123"></script>
   <script src="history.js?v=123"></script>
-  <script src="app.js?v=129"></script>
+  <script src="app.js?v=130"></script>
 </body>
 </html>
