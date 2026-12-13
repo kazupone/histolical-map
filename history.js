@@ -1,0 +1,184 @@
+// 年代別補正。データ源の年と、画面で選んだ年は別に扱う。
+window.HistoryMap = (() => {
+  const {eu, regions, cuts} = window.ATLAS;
+  const europeanNames = {
+    Russia:"ロシア帝国", Bavaria:"バイエルン王国", "Papal States":"教皇領", "Ottoman Empire":"オスマン帝国",
+    "Kingdom of Naples":"両シチリア王国", "United Kingdom":"イギリス", "Sweden":"スウェーデン＝ノルウェー",
+    "Wolfenbuttel":"ブラウンシュヴァイク公国", "Hesse-Darmstadt (Ducal":"ヘッセン大公国",
+    "Hesse-Kassel (Electoral)":"ヘッセン選帝侯国", Frankfurt:"フランクフルト自由市", Cracow:"クラクフ共和国",
+    Hanover:"ハノーファー王国", "Württemberg":"ヴュルテンベルク王国", Greece:"ギリシャ", Belgium:"ベルギー",
+    Baden:"バーデン大公国", Saxony:"ザクセン王国", Parma:"パルマ公国", Italy:"イタリア王国",
+    "Saxe-Meiningen":"ザクセン＝マイニンゲン", "Saxe-Weimar":"ザクセン＝ヴァイマル",
+    "Saxe-Coburg-Gotha":"ザクセン＝コーブルク＝ゴータ", "Saxe-Altenburg":"ザクセン＝アルテンブルク",
+    "Saxe-Gotha-Altenberg":"ザクセン＝ゴータ＝アルテンブルク", "Saxe-Coburg-Saalfeld":"ザクセン＝コーブルク＝ザールフェルト",
+    "Saxe-Hildburgchausen":"ザクセン＝ヒルトブルクハウゼン", "Mecklenburg-Strelitz":"メクレンブルク＝シュトレーリッツ",
+    "Mecklenburg-Schwerin":"メクレンブルク＝シュヴェリーン", "Hohenzollern-Hechingen":"ホーエンツォレルン＝ヘヒンゲン",
+    "Hohenzollern-Sigmaringen":"ホーエンツォレルン＝ジグマリンゲン", "Schaumburg Lippe":"シャウムブルク＝リッペ",
+    "Lippe-Detmold":"リッペ＝デトモルト", "Hesse-Homburg":"ヘッセン＝ホンブルク",
+    "Anhalt-Bernberg":"アンハルト＝ベルンブルク", "Anhalt-Dessau":"アンハルト＝デッサウ",
+    Anhalt:"アンハルト", Reuss:"ロイス諸侯領", Hohengeroldseck:"ホーエンゲロルツエック",
+    Oldenburg:"オルデンブルク", Nassau:"ナッサウ", Waldeck:"ヴァルデック", Bremen:"ブレーメン",
+    Chechens:"チェチェン人地域", Circassia:"チェルケシア", Malta:"マルタ", "San Marino":"サンマリノ",
+    Lucca:"ルッカ", Massa:"マッサ", Modena:"モデナ", Netherlands:"オランダ", Denmark:"デンマーク",
+    France:"フランス", Portugal:"ポルトガル", Spain:"スペイン", Switzerland:"スイス", Liechtenstein:"リヒテンシュタイン",
+    Andorra:"アンドラ", Iceland:"アイスランド", Tunisia:"チュニジア", Egypt:"エジプト", Serbia:"セルビア",
+    Montenegro:"モンテネグロ", Romania:"ルーマニア", Bulgaria:"ブルガリア", Monaco:"モナコ", Luxembourg:"ルクセンブルク"
+  };
+  function europeName(n,y) {
+    if(n==="Germany") return y<1867?"プロイセン王国":y<1871?"北ドイツ連邦":"ドイツ帝国";
+    if(n==="Austria-Hungary") return y<1867?"オーストリア帝国":"オーストリア＝ハンガリー帝国";
+    if(n==="Piedmont") return y<1861?"サルデーニャ王国":"イタリア王国";
+    return europeanNames[n] || n;
+  }
+  function feature(name,geometry,key=name,desc="",capital="") {
+    return {type:"Feature",geometry,properties:{NAME:name,SUBJECTO:key,CAP:capital,BORDERPRECISION:2,atlas:true,desc}};
+  }
+  function snapshot(y,list) {
+    // 政権交代をまたぐ先取りを抑止。地域別補正は下で合成する。
+    const windows=[[-50,-28,-100],[451,475,400],[642,660,700],[711,750,700],
+      [1497,1525,1500],[1750,1775,1715],[1800,1814,1800],[1815,1847,1815],[1848,1885,1880]];
+    const forced=windows.find(([a,b])=>y>=a&&y<=b);
+    return forced ? list.find(t=>t.year===forced[2]) :
+      list.reduce((best,t)=>Math.abs(t.year-y)<Math.abs(best.year-y)?t:best);
+  }
+  function modern(y,all,war) {
+    if(y>=2021){
+      const {versions,pool}=window.RECENT_MAP;
+      const version=y===2021?"v5.0.0":"v5.1.2";
+      const label=y===2021?"2021年12月":"2022年5月";
+      const features=versions[version].map(([n,j,i])=>feature(n==="Taiwan"?"台湾":j,pool[i],n,
+        "Natural Earth "+version+"（"+label+"公開）。実効支配を優先した概略。公開日と境界の調査日は異なり、紛争地の戦線や法的な帰属を示しません。"));
+      return {type:"FeatureCollection",features};
+    }
+    const date=Math.min(y,2019)*10000+901;
+    const features=[];
+    for(const f of all){
+      const p=f.properties, n=p.NAME;
+      if(date<p.S*10000+p.SM*100+p.SD || date>p.E*10000+p.EM*100+p.ED) continue;
+      if(n==="Czechoslovakia" && war && y>=1939 && y<=1944){
+        const note="1939年3月の解体後。戦前の領域を後年の国境で分割した概略。";
+        features.push(feature("ベーメン・メーレン保護領",regions.cz,"Germany",note,"プラハ"),
+          feature("スロバキア共和国（戦時）",regions.sk,"Slovakia",note,"ブラチスラヴァ"),
+          feature("ハンガリー支配下のカルパティア・ルテニア",regions.carpathia,"Hungary",note));
+        continue;
+      }
+      if(n==="Poland" && y===1940 && war){
+        const note="1939年の独ソ分割。戦後国境と既存の占領図で近似。北東部など分割線の細部は未確定。";
+        features.push(feature("ドイツ占領下・併合下のポーランド",regions.polWest,"Germany",note),
+          feature("ソ連占領下の旧ポーランド東部（推定）",regions.polEast,"Soviet Union",note));
+        continue;
+      }
+      let geometry=f.geometry;
+      if(n==="Japan" && y>=1946 && y<1972){
+        geometry=y<1954?regions.mainland:regions.mainland54;
+        features.push(feature(y<1954?"沖縄・奄美など（米国施政下・概略）":"沖縄・琉球諸島（米国施政下・概略）",y<1954?regions.okinawa:regions.okinawa54,"US administration","施政権を表示。1972年5月15日に日本復帰。米国への主権移転を示さない。"));
+      }
+      const occupied=(/^German /.test(n) && (y<1949 || (y===1949 && n==="German Democratic Republic"))) ||
+        (n.startsWith("Korea,") && y<1948);
+      features.push({type:"Feature",geometry,properties:{NAME:n,SUBJECTO:n,PARTOF:"",CAP:occupied?"":p.CAP||"",BORDERPRECISION:3}});
+    }
+    return {type:"FeatureCollection",features};
+  }
+  function historical(base,y,source) {
+    const features=[], seen=new Set();
+    const europe=y>=1816 && y<=1885;
+    const replacements=europe?cuts[source]:null;
+    for(const f of base.features) {
+      const n=f.properties.NAME;
+      const add=(key,name,subject=name)=>{
+        if(regions[key].coordinates.length)features.push(feature(name,regions[key],subject,"独立前後の近い時代の領域を用いた概略。係争地や統治の及ばない地域を含む場合があります。"));
+      };
+      if(source===1800 && n==="Bundelkhand"){
+        if(!seen.has(n)){
+          features.push(feature(y<1803?"デリー（マラーター支配下）":"デリー（東インド会社支配下）",regions.delhi1800,y<1803?"Maratha":"United Kingdom","1803年9月に支配が移った。都市周辺の範囲は概略。"),
+            feature("北インド諸地域（境界未確定）",regions.rest1800,"India regional","元図はブンデールカンドの範囲を過大に描くため、単一国家への帰属は未確定。"));
+        }
+        seen.add(n);
+        continue;
+      }
+      if(source===1880 && n==="United States of America" && y<1867){
+        if(!seen.has(n)){
+          add("usa48","アメリカ合衆国","United States");
+          add("alaska","ロシア領アラスカ","Russia");
+        }
+        seen.add(n);
+        continue;
+      }
+      if(source===1815 && y>=1823 && n==="Viceroyalty of New Spain"){
+        add(y<1836?"mex":"mexNoTx","メキシコ","Mexico");
+        if(y>=1836)add("texas",y<1846?"テキサス共和国":"アメリカ合衆国",y<1846?"Texas":"United States");
+        for(const [key,jp] of Object.entries({Guatemala:"グアテマラ",Honduras:"ホンジュラス","El Salvador":"エルサルバドル",Nicaragua:"ニカラグア","Costa Rica":"コスタリカ"}))
+          add(key,y<1839?"中央アメリカ連邦":jp,y<1839?"Central America":key);
+        continue;
+      }
+      if(source===1815 && y>=1819 && n==="Viceroyalty of Peru"){
+        add("chile","チリ","Chile");
+        const conf=y>=1837&&y<=1839;
+        if(y>=1825)add("bolivia",conf?"ペルー・ボリビア連合":"ボリビア",conf?"Peru-Bolivia":"Bolivia");
+        add(y>=1825?"peru":"pe1820",y<1822?"ペルー副王領":conf?"ペルー・ボリビア連合":"ペルー",y<1822?"Spain":conf?"Peru-Bolivia":"Peru");
+        continue;
+      }
+      if(source===1815 && y>=1820 && n==="Viceroyalty of New Granada"){
+        if(y<1830)features.push(feature("大コロンビア",f.geometry,"Gran Colombia","独立期の概略。"));
+        else for(const [k,jp] of Object.entries({Venezuela:"ベネズエラ",Ecuador:"エクアドル",Colombia:"ヌエバ・グラナダ"}))add(k,jp,k);
+        continue;
+      }
+      if(replacements && Object.hasOwn(replacements,n)){
+        if(!seen.has(n) && replacements[n]) features.push({...f,geometry:replacements[n]});
+        seen.add(n);
+        continue;
+      }
+      if(source===700 && n==="Umayyad Caliphate" && y<711){
+        if(!seen.has(n)){
+          features.push(feature("西ゴート王国（推定）",regions.iberia,"Visigothic Kingdom","711年以前。近接年代のイベリア半島部分を分離した概略範囲。"));
+          features.push(feature(y<661?"正統カリフ時代（推定）":"ウマイヤ朝",regions.um,y<661?"Rashidun":"Umayyad Caliphate","近接年代の輪郭を利用。征服の進行による差を含む。"));
+        }
+        seen.add(n);
+        continue;
+      }
+      features.push(f);
+    }
+    if(europe && y<=1860) features.push(feature(y<1860?"トスカーナ大公国":"サルデーニャ王国",regions.tuscany,y<1860?"Tuscany":"Piedmont","トスカーナの範囲は近接年代の地図に基づく概略。"));
+    if(europe) for(const [from,to,n,cap,g] of eu){
+      if(from<=y && y<=to && !(n==="Tunisia" && y>=1878)) features.push(feature(europeName(n,y),g,n==="Frankfurt"?"Free City Main":n==="Germany" && y<1867?"Prussia":n,
+        "ETH CShapes-Europe。欧州部分の年別復元。小国や従属領は一部統合。",cap));
+    }
+    return {type:"FeatureCollection",features};
+  }
+  function overlays(y,war,items) {
+    const result=[];
+    for(const p of items){
+      if(!war && p.kind==="occupation")continue;
+      if(p.id==="em-qing-peak" && y>1850 && y<1860){
+        result.push({...p,name:"清帝国（条約による国境変動期）",desc:"近接年代の版図。1858年のアイグン条約による境界変更は概略。"});
+        continue;
+      }
+      if(y<p.from || y>p.to)continue;
+      if(p.id==="ww2-italy-north" && y===1943)continue;
+      if(p.id==="jp-china-1937"){
+        result.push({...p,geometry:regions.north37,name:"日本軍占領地（北平・天津周辺の概略）",capital:"",desc:"1937年夏の占領地。近郊の境界は推定。南京は12月陥落。"});
+        continue;
+      }
+      if(p.id.startsWith("sync1885-egypt") && y<1882){
+        result.push({...p,name:"エジプト副王領",patron:"Egypt",patronJp:"エジプト",desc:"イギリスによる占領は1882年。"});
+        continue;
+      }
+      if(p.id.startsWith("sync1885-france-tunisi") && y<1881){
+        result.push({...p,name:"チュニジア（フサイン朝）",patron:"Tunisia",patronJp:"チュニジア",desc:"フランス保護領化は1881年。"});
+        continue;
+      }
+      if(p.id==="ww2-poland-east-ussr" || (p.id==="em-zheng-taiwan" && y<1662))continue;
+      if(p.id.startsWith("sync1885-") && !/^sync1885-(iran|egypt|france-tunisi|france-algeri|morocco|ottoman)/.test(p.id))continue;
+      if(p.id.startsWith("sync1885-ottoman")) result.push({...p,geometry:regions.ottoman});
+      else if(p.id==="jp-heian"){
+        result.push({...p,geometry:regions[p.id],desc:"平安時代の概略図。胆沢城築城は802年。北東北の郡制・支配の範囲は時期により異なる。"},
+          {id:"north",name:"北東北（蝦夷の居住域・推定）",kind:"culture",en:"Northern Tohoku",patron:"Emishi",geometry:regions.north,desc:"青森県史に基づき、律令国家の直接統治と区別。現代の県境を便宜的に使用。"});
+      }else if(p.id==="med-jin-jurchen" && y>=1215){
+        result.push({...p,geometry:regions[p.id],capital:"開封"},
+          {id:"beijing",name:"モンゴル帝国（中都周辺・推定）",kind:"warlord",en:"Zhongdu",patron:"Mongol Empire",geometry:regions.beijing,desc:"1215年に中都陥落。現代の北京市域で近似。当時の前線は未確定。"});
+      }else result.push(p);
+    }
+    return result.map(p=>({type:"Feature",properties:p,geometry:p.geometry}));
+  }
+  return {snapshot,modern,historical,overlays};
+})();

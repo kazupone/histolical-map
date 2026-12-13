@@ -65,17 +65,19 @@ window.YEARLY_NAME_RULES = [
       { from: 1701, to: 1870, jp: "プロイセン王国（ドイツ諸邦）", desc: "ドイツ統一の核となった北ドイツの軍事強国。" },
       { from: 1871, to: 1918, jp: "ドイツ帝国", desc: "ビスマルクのもとで統一された帝国。第一次世界大戦の敗戦で崩壊。" },
       { from: 1919, to: 1932, jp: "ヴァイマル共和国（ドイツ）", desc: "第一次大戦後の民主政権。世界恐慌の打撃で不安定化した。" },
-      { from: 1933, to: 1945, jp: "ナチス・ドイツ", desc: "ヒトラー政権下のドイツ。第二次世界大戦を引き起こし1945年に降伏。" },
-      { from: 1949, to: 1989, jp: "西ドイツ（ドイツ連邦共和国）", desc: "冷戦下で東西分断された西側陣営のドイツ。" },
-      { from: 1990, to: 2026, jp: "ドイツ連邦共和国", desc: "ベルリンの壁崩壊を経て1990年に東西再統一。EUの中核国家。" }
+      { from: 1933, to: 1944, jp: "ナチス・ドイツ", desc: "ヒトラー政権下のドイツ。第二次世界大戦を引き起こし1945年に降伏。" },
+      { from: 1949, to: 1990, jp: "西ドイツ（ドイツ連邦共和国）", desc: "冷戦下で東西分断された西側陣営のドイツ。" },
+      { from: 1991, to: 2026, jp: "ドイツ連邦共和国", desc: "ベルリンの壁崩壊を経て1990年に東西再統一。EUの中核国家。" }
     ]
   },
   // ===== ロシア / ソ連 =====
   {
     match: ["Russia", "Russian Empire", "Soviet Union", "USSR", "Russia (Soviet Union)"],
     ranges: [
-      { from: 1721, to: 1917, jp: "ロシア帝国", desc: "ピョートル大帝が建てたユーラシア北部の巨大帝国。1917年のロシア革命で崩壊。" },
-      { from: 1918, to: 1991, jp: "ソビエト連邦（ソ連）", desc: "世界初の社会主義超大国。冷戦でアメリカと世界を二分し1991年に崩壊。" },
+      { from: 1721, to: 1916, jp: "ロシア帝国", desc: "ピョートル大帝が建てたユーラシア北部の巨大帝国。1917年のロシア革命で崩壊。" },
+      { from: 1917, to: 1917, jp: "ロシア臨時政府", desc: "皇帝退位後、十月革命前の臨時政府。" },
+      { from: 1918, to: 1922, jp: "ロシア・ソビエト連邦社会主義共和国", desc: "ソ連結成は1922年12月30日。旧帝国領各地の実効支配は内戦で変動。" },
+      { from: 1923, to: 1991, jp: "ソビエト連邦（ソ連）", desc: "世界初の社会主義超大国。冷戦でアメリカと世界を二分し1991年に崩壊。" },
       { from: 1992, to: 2026, jp: "ロシア連邦", desc: "ソ連崩壊後に最大領土を継承した連邦国家。" }
     ]
   },
@@ -177,6 +179,34 @@ window.YEARLY_NAME_RULES = [
 
 // 領土帰属（色と上位支配）を年号で補正するルール
 window.TERRITORY_REASSIGN_RULES = [
+  // 9月1日時点の政体と植民地。現在の国名で登録された古い区域を区別。
+  ...[
+    ["German Federal Republic",1945,1948,"ドイツ西部（米英仏占領地区）","Western occupation zones"],
+    ["German Democratic Republic",1945,1949,"ドイツ東部（ソ連占領地区）","Soviet occupation zone"],
+    ["Korea, Republic of",1945,1945,"朝鮮南部（降伏・米軍進駐前）","Southern Korea"],
+    ["Korea, Republic of",1946,1947,"朝鮮南部（米軍政）","Southern Korea"],
+    ["Korea, People's Republic of",1945,1948,"朝鮮北部（ソ連占領地域）","Northern Korea"],
+    ["Transvaal",1902,1909,"イギリス領トランスヴァール","United Kingdom"],
+    ["Congo, Democratic Republic of (Zaire)",1886,1908,"コンゴ自由国","Congo Free State"],
+    ["Philippines",1886,1898,"スペイン領フィリピン","Spain"],
+    ["Philippines",1899,1934,"アメリカ領フィリピン","United States"],
+    ["Philippines",1935,1945,"フィリピン・コモンウェルス（米国統治下）","United States"],
+    ["Tanzania (Tanganyika)",1947,1961,"イギリス信託統治領タンガニーカ","United Kingdom"],
+    ["Italy/Sardinia",1886,1945,"イタリア王国","Italy"],
+    ["Italy/Sardinia",1946,2026,"イタリア共和国","Italy"],
+    ["Indus valley civilization",-3000,-2610,"インダス文明（早期ハラッパー文化圏）","Indus Valley"],
+    ["Indus valley civilization",-1890,-1300,"インダス文明（後期ハラッパー文化圏）","Indus Valley"],
+    ["British Raj",1848,1857,"イギリス東インド会社支配地域（概略）","United Kingdom"],
+    ["British East India Company",1800,1857,"イギリス東インド会社支配地域（概略）","United Kingdom"],
+    ["Canada",1800,1866,"英領北アメリカ（カナダ）","United Kingdom"],
+    ["Canada",1867,1885,"カナダ自治領","United Kingdom"],
+    ["British American colonies",1607,1775,"イギリス領北米植民地","United Kingdom"],
+    ["Kingdom of Brazil",1823,1885,"ブラジル帝国","Brazil"],
+    ["Viceroyalty of Brazil",1823,1885,"ブラジル帝国","Brazil"],
+    ["Viceroyalty of New Spain",1822,1847,"メキシコ（旧副王領の輪郭・推定）","Mexico"],
+    ["Viceroyalty of Peru",1825,1847,"ペルー周辺（旧副王領の輪郭・推定）","Peru"]
+  ].map(([name,from,to,jpName,newSubject])=>({match:[name],exact:true,from,to,jpName,newSubject,
+    desc:jpName.includes("推定")?"独立後の境界は未確定。旧副王領の全域を統治したことを示すものではありません。":"年代に応じた統治区分。"})),
   {
     // 台湾：1895〜1945は大日本帝国領
     match: ["Taiwan", "Formosa"],
@@ -209,15 +239,15 @@ window.TERRITORY_REASSIGN_RULES = [
   // --- 大英帝国（United Kingdom）アフリカ縦断（カイロ〜ケープタウン）＋西アフリカ＋アジア ---
   { match: ["Egypt"], exact: true, from: 1882, to: 1921, newSubject: "United Kingdom", jpName: "イギリス領エジプト（保護領・実効支配）", desc: "1882年ウラービー革命鎮圧後にイギリスが実効支配・1914年保護国化。1922年にエジプト王国として独立。" },
   { match: ["Sudan"], exact: true, from: 1899, to: 1955, newSubject: "United Kingdom", jpName: "イギリス領スーダン（英埃領）", desc: "1898年ファショダ事件を経て1899年にイギリス・エジプト共同統治領となり、1956年に独立。" },
-  { match: ["Kenya"], exact: true, from: 1895, to: 1962, newSubject: "United Kingdom", jpName: "イギリス領ケニア（東アフリカ保護領）", desc: "1895年よりイギリス領東アフリカ。1963年に独立。" },
-  { match: ["Uganda"], exact: true, from: 1894, to: 1961, newSubject: "United Kingdom", jpName: "イギリス領ウガンダ", desc: "1894年にイギリス保護領となり、1962年に独立。" },
+  { match: ["Kenya"], exact: true, from: 1895, to: 1963, newSubject: "United Kingdom", jpName: "イギリス領ケニア（東アフリカ保護領）", desc: "1895年よりイギリス領東アフリカ。1963年に独立。" },
+  { match: ["Uganda"], exact: true, from: 1894, to: 1962, newSubject: "United Kingdom", jpName: "イギリス領ウガンダ", desc: "1894年にイギリス保護領となり、1962年に独立。" },
   { match: ["British Somaliland (Somaliland Republic)"], exact: true, from: 1886, to: 1959, newSubject: "United Kingdom", jpName: "イギリス領ソマリランド", desc: "紅海・アデン湾の要衝としてイギリスが支配。1960年に独立しソマリアへ合流。" },
   { match: ["Zanzibar"], exact: true, from: 1890, to: 1962, newSubject: "United Kingdom", jpName: "イギリス領ザンジバル", desc: "1890年ヘリゴランド＝ザンジバル条約でイギリス保護領化。1963年独立。" },
-  { match: ["Nigeria", "Northern Nigeria", "Southern Nigeria"], exact: true, from: 1886, to: 1959, newSubject: "United Kingdom", jpName: "イギリス領ナイジェリア", desc: "王立ニジェール会社を経てイギリス直轄植民地化。1960年「アフリカの年」に独立。" },
+  { match: ["Nigeria", "Northern Nigeria", "Southern Nigeria"], exact: true, from: 1886, to: 1960, newSubject: "United Kingdom", jpName: "イギリス領ナイジェリア", desc: "王立ニジェール会社を経てイギリス直轄植民地化。1960年「アフリカの年」に独立。" },
   { match: ["Ghana"], exact: true, from: 1886, to: 1956, newSubject: "United Kingdom", jpName: "イギリス領黄金海岸（ガーナ）", desc: "西アフリカのイギリス植民地。1957年にサハラ以南アフリカ初の独立を達成。" },
   { match: ["Sierra Leone"], exact: true, from: 1886, to: 1960, newSubject: "United Kingdom", jpName: "イギリス領シエラレオネ", desc: "解放奴隷の入植地からイギリス植民地へ。1961年独立。" },
   { match: ["Gambia"], exact: true, from: 1886, to: 1964, newSubject: "United Kingdom", jpName: "イギリス領ガンビア", desc: "ガンビア川流域のイギリス植民地。1965年独立。" },
-  { match: ["Zambia"], exact: true, from: 1891, to: 1963, newSubject: "United Kingdom", jpName: "イギリス領北ローデシア（ザンビア）", desc: "セシル・ローズのイギリス南アフリカ会社を経て英領化。1964年独立。" },
+  { match: ["Zambia"], exact: true, from: 1891, to: 1964, newSubject: "United Kingdom", jpName: "イギリス領北ローデシア（ザンビア）", desc: "セシル・ローズのイギリス南アフリカ会社を経て英領化。1964年独立。" },
   { match: ["Zimbabwe (Rhodesia)"], exact: true, from: 1890, to: 1964, newSubject: "United Kingdom", jpName: "イギリス領南ローデシア（ジンバブエ）", desc: "イギリス南アフリカ会社により植民地化。1965年白人政権の一方的独立宣言を経て1980年ジンバブエ独立。" },
   { match: ["Malawi"], exact: true, from: 1891, to: 1963, newSubject: "United Kingdom", jpName: "イギリス領ニヤサランド（マラウイ）", desc: "1891年にイギリス保護領化。1964年独立。" },
   { match: ["Botswana"], exact: true, from: 1886, to: 1965, newSubject: "United Kingdom", jpName: "イギリス領ベチュアナランド（ボツワナ）", desc: "1885年にイギリス保護領化。1966年独立。" },
@@ -225,7 +255,7 @@ window.TERRITORY_REASSIGN_RULES = [
   { match: ["Swaziland (Eswatini)"], exact: true, from: 1902, to: 1967, newSubject: "United Kingdom", jpName: "イギリス領スワジランド", desc: "ボーア戦争後の1902年にイギリス保護領化。1968年独立。" },
   { match: ["Cape Colony", "Natal"], exact: true, from: 1886, to: 1909, newSubject: "United Kingdom", jpName: "イギリス領南アフリカ（ケープ／ナタール）", desc: "大英帝国アフリカ縦断政策の南端拠点。1910年に南アフリカ連邦へ統合。" },
   { match: ["South Africa"], exact: true, from: 1910, to: 1930, newSubject: "United Kingdom", jpName: "イギリス自治領・南アフリカ連邦", desc: "1910年に成立した大英帝国の自治領。1931年ウェストミンスター憲章で完全独立。" },
-  { match: ["Tanzania (Tanganyika)"], exact: true, from: 1919, to: 1960, newSubject: "United Kingdom", jpName: "イギリス委任統治領タンガニーカ", desc: "第一次世界大戦後にドイツ領東アフリカからイギリス委任統治領へ移行。1961年独立。" },
+  { match: ["Tanzania (Tanganyika)"], exact: true, from: 1919, to: 1961, newSubject: "United Kingdom", jpName: "イギリス委任統治領タンガニーカ", desc: "第一次世界大戦後にドイツ領東アフリカからイギリス委任統治領へ移行。1961年独立。" },
   { match: ["British Cameroons"], exact: true, from: 1919, to: 1960, newSubject: "United Kingdom", jpName: "イギリス領カメルーン", desc: "第一次大戦後に旧ドイツ領カメルーンの一部がイギリス委任統治領となった。" },
   { match: ["British Togoland"], exact: true, from: 1919, to: 1956, newSubject: "United Kingdom", jpName: "イギリス領トーゴランド", desc: "第一次大戦後に旧ドイツ領トーゴランドの西部がイギリス委任統治領となり、1957年ガーナへ合流。" },
   { match: ["India"], exact: true, from: 1886, to: 1946, newSubject: "United Kingdom", jpName: "イギリス領インド帝国", desc: "大英帝国最大の植民地（インド・パキスタン・バングラデシュを含む）。1947年印パ分離独立。" },

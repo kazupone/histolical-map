@@ -1,0 +1,58 @@
+// node verify-history.cjs [historical-basemaps の geojson フォルダ]
+// データの重複・欠落を調べる。帰属の妥当性は別途史料と照合する。
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+global.window = global;
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","history"]) {
+  require("./"+file+".js");
+}
+function contains({type,coordinates},x,y) {
+  function inside(ring) {
+    let odd=false;
+    for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+      const [a,b]=ring[i], [c,d]=ring[j];
+      if ((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) odd=!odd;
+    }
+    return odd;
+  }
+  const polygons=type==="Polygon"?[coordinates]:coordinates;
+  return polygons.some(rings=>inside(rings[0]) && !rings.slice(1).some(inside));
+}
+function names(features,x,y) {
+  return features.filter(f=>contains(f.geometry,x,y)).map(f=>f.properties.NAME || f.properties.name);
+}
+for (let year=1886;year<=2019;year++) {
+  const features=HistoryMap.modern(year,CSHAPES_FEATURES,false).features;
+  assert(features.length>0);
+  assert.equal(new Set(features.map(f=>f.properties.NAME)).size,features.length,String(year));
+}
+for (const [year,x,y,pattern] of [
+  [1938,14.05,50.66,/Czechoslovakia/],[1940,24.03,49.84,/ソ連/],[1940,21.01,52.23,/ドイツ/],
+  [1940,14.42,50.08,/保護領/],[1940,17.1,48.15,/スロバキア/],[1960,127.8,26.35,/米国/],
+  [1972,127.8,26.35,/Japan/],[1991,24.75,59.43,/Russia/],[2026,139.69,35.68,/日本/]
+]) {
+  const result=names(HistoryMap.modern(year,CSHAPES_FEATURES,true).features,x,y);
+  assert.equal(result.length,1,year+" "+result);
+  assert.match(result[0],pattern);
+}
+console.log("1886〜2019年の同名重複なし。近現代の検査地点も合格。");
+if (process.argv[2]) {
+  const cache=new Map();
+  const list=MAP_SNAPSHOTS.filter(t=>t.year<1886);
+  for (let year=1800;year<=1885;year++) {
+    const snap=HistoryMap.snapshot(year,list);
+    if (!cache.has(snap.file)) cache.set(snap.file, JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    const base=HistoryMap.historical(cache.get(snap.file),year,snap.year).features;
+    const custom=HistoryMap.overlays(year,true,PUPPET_STATES);
+    for (const [x,y] of [[116.35,39.87],[139.7,35.68]]) assert.equal(names(custom,x,y).length,1,year+" "+x);
+    if (year>=1816) for (const [x,y] of [[12.49,41.9],[11.58,48.14],[2.35,48.85]]) {
+      assert.equal(names(base,x,y).length,1,year+" "+x);
+    }
+    if (year===1850) {
+      assert.deepEqual(names(base,12.49,41.9),["教皇領"]);
+      assert.deepEqual(names(base,11.58,48.14),["バイエルン王国"]);
+    }
+  }
+  console.log("19世紀の基図と日中の補正領域の検査に合格。");
+}

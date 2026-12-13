@@ -7,7 +7,7 @@
   <meta property="og:title" content="CHRONO ATLAS — 紀元前3000年〜2026年 動く世界史マップ" />
   <meta property="og:description" content="古代文明・戦国七雄・三国志・ローマ帝国・唐・オスマン帝国・大戦・現代まで、学術地図とETH CShapes 2.0で領土変遷を可視化。" />
   <meta property="og:type" content="website" />
-  <title>CHRONO ATLAS — 文明の始まり〜2026年 精密世界史マップ</title>
+  <title>CHRONO ATLAS — 文明の始まり〜2026年 世界史マップ</title>
   <!-- Leaflet 本格地図エンジン -->
   <link
     rel="stylesheet"
@@ -137,14 +137,14 @@
       </aside>
     </main>
 
-    <!-- 下部：タイムライン（BC3000〜1885は10年刻み / 1886〜2026は1年刻み） -->
+    <!-- 下部：タイムライン（BC3000〜1790は10年刻み / 1800〜2026は1年刻み） -->
     <footer class="timeline-bar">
       <div class="timeline-controls">
         <button id="btn-prev-snap" class="step-btn" title="前の時代へ" type="button">⏮</button>
         <button id="btn-minus-10" class="step-btn" title="10年戻る" type="button">-10年</button>
-        <button id="btn-minus-1" class="step-btn" title="1年戻る（1886年〜）" type="button">-1年</button>
+        <button id="btn-minus-1" class="step-btn" title="1年戻る（1800年〜、それ以前は10年）" type="button">-1年</button>
         <button id="btn-play" class="play-btn" title="自動再生 / 停止" type="button">▶ 再生</button>
-        <button id="btn-plus-1" class="step-btn" title="1年進む（1886年〜）" type="button">+1年</button>
+        <button id="btn-plus-1" class="step-btn" title="1年進む（1800年〜、それ以前は10年）" type="button">+1年</button>
         <button id="btn-plus-10" class="step-btn" title="10年進む" type="button">+10年</button>
         <button id="btn-next-snap" class="step-btn" title="次の時代へ" type="button">⏭</button>
       </div>
@@ -184,7 +184,7 @@
               <strong>historical-basemaps</strong>（BC3000〜1885年 ベースマップ）：André Ourednik 氏によるオープン歴史地図データ。ライセンス：<a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener noreferrer">GNU GPLv3（GitHub）</a>。
             </li>
             <li>
-              <strong>CShapes 2.0</strong>（1886〜2019年・1年刻み精密国境）：ETH Zurich International Conflict Research (ICR). Guy Schvitz, Luc Girardin, Sebastian Rüegger, Nils B. Weidmann, Lars-Erik Cederman &amp; Kristian Skrede Gleditsch (2022), <em>"Mapping the International System, 1886–2019: The CShapes 2.0 Dataset"</em>, <em>Journal of Conflict Resolution</em>, 66(1), 144–161. <a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener noreferrer">ETH Zurich ICR</a>
+              <strong>CShapes 2.0</strong>（1886〜2019年・9月1日の国境）：ETH Zurich International Conflict Research (ICR). Guy Schvitz, Seraina Rüegger, Luc Girardin, Nils B. Weidmann, Lars-Erik Cederman &amp; Kristian Skrede Gleditsch (2022), <em>"Mapping the International System, 1886–2019: The CShapes 2.0 Dataset"</em>, <em>Journal of Conflict Resolution</em>, 66(1), 144–161. <a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener noreferrer">ETH Zurich ICR</a>
             </li>
             <li>
               <strong>Natural Earth</strong>（1:10m Admin-1 行政境界・高精細海岸線クリッピング）：<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth（Public Domain）</a>
@@ -243,6 +243,11 @@
         </section>
 
         <section class="credits-section credits-disclaimer">
+          <h3>年別地図の読み方</h3>
+          <p>金色の丸は周辺と帰属が異なる都市などを示します。2020年はCShapesの最終年、2021年はNatural Earth v5.0.0、それ以降はv5.1.2の実効支配を優先した世界図です。<a href="https://github.com/nvkelso/natural-earth-vector/releases">公開版の履歴</a>。各年の戦線やリアルタイムの支配範囲は表していません。</p>
+          <p>1816〜1885年の欧州は Cederman, Girardin, Müller-Crepon &amp; Pengl (2025), <em>Nationalism and the Transformation of the State</em> の CShapes-Europe を使用。世界版と欧州版の有効期間・形状を抽出し、領域を分割・簡略化。<a href="https://icr.ethz.ch/data/cshapes/">ETH</a> の両資料とその改変データは <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>。</p>
+          <p>基図は表示年と異なる場合があります。古代の文化圏・北東北・中都などは現代の行政界も使った推定です。戦時表示は年内の概略で、9月1日の前線や法的な領有を示しません。</p>
+          <p><a href="https://kenshi-archives.pref.aomori.lg.jp/il/meta_pub/G0000004txt_ARCH4-1-1-001">青森県史</a> ／ <a href="https://www.pref.okinawa.jp/kensei/gikai/1016969/1017058.html">沖縄県議会</a> ／ <a href="https://encyclopedia.ushmm.org/content/en/article/lvov">米ホロコースト記念博物館</a> ／ <a href="https://history.state.gov/countries/germany">米国務省・ドイツ</a></p>
           <h3>⚠️ ご利用上の注意・免責事項</h3>
           <p>
             本アプリは学術地図・歴史文献・公開GISデータをもとに制作した教育・学習向けの可視化ツールです。特に近代以前の国境線や支配領域は学説・史料解釈によって幅があるため、歴史的な勢力圏の目安としてお楽しみください。
@@ -256,12 +261,15 @@
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""
   ></script>
-  <script src="data.js?v=111"></script>
-  <script src="overrides.js?v=111"></script>
-  <script src="wartime.js?v=79"></script>
+  <script src="data.js?v=120"></script>
+  <script src="overrides.js?v=120"></script>
+  <script src="wartime.js?v=120"></script>
   <script src="puppets-data.js?v=110"></script>
-  <script src="provinces-data.js?v=79"></script>
-  <script src="cshapes-data.js?v=79"></script>
-  <script src="app.js?v=110"></script>
+  <script src="provinces-data.js?v=120"></script>
+  <script src="cshapes-data.js?v=120"></script>
+  <script src="atlas-data.js?v=120"></script>
+  <script src="modern-data.js?v=120"></script>
+  <script src="history.js?v=120"></script>
+  <script src="app.js?v=120"></script>
 </body>
 </html>

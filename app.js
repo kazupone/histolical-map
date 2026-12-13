@@ -646,9 +646,10 @@
       return year >= 1868 && year <= 1945 ? "Empire of Japan" : "Japan";
     }
 
-    // ロシア帝国（緑） → ソ連（1918〜1991・深紅） → ロシア連邦（緑）
+    // ロシア帝国（緑） → ソ連（1923〜1991・深紅） → ロシア連邦（緑）
+    if (lower === "prussia") return "Germany";
     if (lower.includes("russia") || lower.includes("soviet") || lower === "ussr" || lower === "muscovy") {
-      return year >= 1918 && year <= 1991 ? "Soviet Union" : "Russia";
+      return year >= 1923 && year <= 1991 ? "Soviet Union" : "Russia";
     }
 
     // 中国：清など（アンバー） → 中華民国（1912〜1949・黄） → 中華人民共和国（1950〜・朱赤）
@@ -729,6 +730,7 @@
 
   // 年代補正＋戦時領土拡大＋日本語辞書を統合して名前・説明・帰属を解決
   function resolvePolityInfo(rawName, rawSubject, year) {
+    if (hasJapaneseText(rawName)) return {jpName:rawName,displayName:rawName,desc:"",effectiveSubject:canonicalColorKey(rawSubject||rawName,year)};
     // 0. WW1/WW2の戦時領土拡大（ONのとき、本物の国ポリゴンの色と支配国をそのまま塗り替え！）
     if (showWartime && window.lookupWartimeRule) {
       const warRule = window.lookupWartimeRule(rawName, year);
@@ -775,17 +777,7 @@
   const preModernSnapshots = window.MAP_SNAPSHOTS.filter((s) => s.year < CSHAPES_START_YEAR);
 
   function findNearestPreModernSnapshot(year) {
-    // 1870年など、未来の1880年地図を誤って引かないよう「その年以前」を優先しつつ近いものを選択
-    let best = preModernSnapshots[0];
-    let minDiff = Math.abs(year - best.year);
-    for (const snap of preModernSnapshots) {
-      const diff = Math.abs(year - snap.year);
-      if (diff < minDiff) {
-        minDiff = diff;
-        best = snap;
-      }
-    }
-    return best;
+    return HistoryMap.snapshot(year,preModernSnapshots);
   }
 
   // スライダーの正確な位置（%）に合わせて500年等間隔で目盛りを配置
@@ -822,33 +814,8 @@
     });
   }
 
-  // CShapes 2.0 から指定年（9月1日基準、2020〜2026は2019年末）の GeoJSON を生成
   function buildCShapesGeoJson(year) {
-    const features = window.CSHAPES_FEATURES || [];
-    const queryYear = Math.min(CSHAPES_MAX_YEAR, Math.max(CSHAPES_START_YEAR, year));
-    const queryMonth = year > CSHAPES_MAX_YEAR ? 12 : 9;
-    const targetYM = queryYear * 100 + queryMonth;
-
-    const matched = features
-      .filter((f) => {
-        const p = f.properties;
-        const startYM = p.S * 100 + p.SM;
-        const endYM = p.E * 100 + p.EM;
-        return startYM <= targetYM && targetYM <= endYM;
-      })
-      .map((f) => ({
-        type: "Feature",
-        properties: {
-          NAME: f.properties.NAME,
-          SUBJECTO: f.properties.NAME,
-          PARTOF: "",
-          CAP: f.properties.CAP || "",
-          BORDERPRECISION: 3
-        },
-        geometry: f.geometry
-      }));
-
-    return { type: "FeatureCollection", features: matched };
+    return HistoryMap.modern(year,window.CSHAPES_FEATURES,showWartime);
   }
 
   // historical-basemaps GeoJSON をミラーフォールバック付きで取得
@@ -877,6 +844,7 @@
   function isEthnicOrCultureOnly(rawName, displayName) {
     const jp = String(displayName || "");
     const en = String(rawName || "").toLowerCase();
+    if (/インダス文明|オルメカ文明|ミノア文明|縄文文化|弥生文化|続縄文/.test(jp)) return true;
     // 明確な国家・政権キーワードがあれば必ず「国家（濃い色＋実線）」扱い
     if (/(帝国|王国|王朝|共和国|ハン国|カリフ国|スルタン国|公国|幕府|連邦|政府|政権|軍閥|合衆国|日本|中華|清|明|元|宋|唐|隋|晋|漢|秦|領|植民地|保護領|自治領|国$)/.test(jp)) {
       return false;
@@ -919,18 +887,7 @@
 
   // アクティブな傀儡・軍閥・戦線フィーチャー一覧を取得
   function getActivePuppetFeatures(year) {
-    if (!window.PUPPET_STATES) return [];
-    return window.PUPPET_STATES
-      .filter((item) => {
-        if (year < item.from || year > item.to) return false;
-        if (item.kind === "occupation" && !showWartime) return false;
-        return true;
-      })
-      .map((item) => ({
-        type: "Feature",
-        properties: item,
-        geometry: item.geometry
-      }));
+    return HistoryMap.overlays(year,showWartime,window.PUPPET_STATES);
   }
 
   // 古代の四大文明など、BORDERPRECISION=1でも必ず表示したい著名文明リスト
@@ -949,6 +906,7 @@
 
   // 地図に表示すべき「明確な国家・文明」かどうか判定（BORDERPRECISIONに関係なく、日本語化された国家・文明は全部表示！部族・ゴミ・未翻訳だけ除外）
   function shouldDisplayFeature(p, year) {
+    if (p.atlas) return true;
     // 1. ゴミデータ除外（NAME が空、数字だけ、true/false など）
     const rawName = (p.NAME || "").trim();
     if (!rawName || /^\d+$/.test(rawName) || /^(true|false|null|none|undefined)$/i.test(rawName)) {
@@ -1028,7 +986,7 @@
         lowRaw === "khalkha" || lowRaw === "mongolia" || lowRaw === "mongols" ||
         lowRaw === "tungning" || lowRaw === "kingdom of tungning" || lowRaw === "southern ming" ||
         (year >= 1720 && (lowRaw === "tibet" || lowRaw === "tibetan" || lowRaw === "tibetan empire")) ||
-        (year >= 1660 && (lowRaw === "taiwan" || lowRaw === "dutch formosa" || lowRaw === "middag kingdom"))
+        (year >= 1662 && (lowRaw === "taiwan" || lowRaw === "dutch formosa" || lowRaw === "middag kingdom"))
       ) {
         return false;
       }
@@ -1048,7 +1006,7 @@
 
     // 案A：インドは元データで南インド空欄の1340〜1520年（4大国補完）と1858〜1885年（英領インド1886接続）のみ独自ポリゴンを表示し、下の重複を除外！
     if (year >= 1340 && year <= 1520 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya") || lowRaw === "orissa")) return false;
-    if (year >= 1858 && year <= 1885 && (lowRaw.includes("british india") || lowRaw === "india" || lowRaw.includes("east india") || lowRaw.includes("mughal"))) return false;
+    if (year >= 1858 && year <= 1885 && (lowRaw.includes("british india") || lowRaw === "british raj" || lowRaw === "india" || lowRaw === "british east india company" || lowRaw.includes("mughal"))) return false;
 
     // 案A：欧州・北アフリカ・中東は古代〜近世の元データパズルをそのまま活かし、1878〜1885年（1886 CShapes接続）のみ下地重複を除外！
     if (year >= 1878 && year <= 1885) {
@@ -1065,7 +1023,7 @@
       }
     }
 
-    // 2. CShapes（1886年以降）は全252カ国が国家かつ100%日本語化済みなのでそのまま表示
+    // 近代以降は原資料の地域を表示
     if (year >= CSHAPES_START_YEAR) {
       return true;
     }
@@ -1082,13 +1040,29 @@
       return false;
     }
     // ただし一般名詞的な「先住民」「文化圏」「諸部族」「諸民族」「諸王国」等は全時代で除外！
-    if (/(先住民|文化圏|諸部族|諸民族|諸王国|諸氏族|小国家|狩猟採集|遊牧民)/.test(resolved.displayName)) {
+    if (/(先住民|諸部族|諸民族|諸王国|諸氏族|小国家|狩猟採集|遊牧民)/.test(resolved.displayName)) {
       return false;
     }
     return true;
   }
 
   // ポリゴン描画
+  // 都市の帰属のみ史料で判明した場合、周辺の国境を作らず地点として重ねる。
+  const cityLayer=L.layerGroup().addTo(map);
+  function drawCityExceptions(y) {
+    cityLayer.clearLayers();
+    const cities=[
+      [1195,1257,33.31,44.37,"バグダード・アッバース朝","1258年の陥落前。周辺の塗りは近接年代の概略。"],
+      [1360,1452,41.015,28.96,"コンスタンティノープル・東ローマ帝国","1453年に陥落。市壁内の帰属を示す。"],
+      [1945,1949,52.52,13.4,"ベルリン・四か国分割占領","市内は米英仏ソの管理地区。"],
+      [1944,1944,52.23,21.01,"ワルシャワ・ドイツ占領下","ワルシャワ蜂起の最中。"],
+      [1937,1937,32.06,118.8,"南京・中華民国","日本軍による占領は12月。"]
+    ];
+    for(const [from,to,lat,lng,name,note] of cities) if(y>=from && y<=to){
+      L.circleMarker([lat,lng],{radius:6,color:"#231c10",weight:2,fillColor:"#ffd156",fillOpacity:1})
+        .bindTooltip(name).bindPopup("<strong>"+name+"</strong><br>"+note).addTo(cityLayer);
+    }
+  }
   function renderGeoJson(geojson) {
     if (geoJsonLayer) {
       map.removeLayer(geoJsonLayer);
@@ -1147,7 +1121,7 @@
 
         // 上位支配国の日本語名
         let subjectJp = "";
-        if (subject && subject !== rawName) {
+        if (!p.atlas && subject && subject !== rawName) {
           const sInfo = resolvePolityInfo(subject, subject, currentYear);
           subjectJp = sInfo.displayName;
         }
@@ -1157,7 +1131,7 @@
           : "";
         const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
         layer.bindTooltip(
-          `${displayName}${subLine}<span class="tooltip-sub">国家・文明${subjText}</span>`,
+          `${displayName}${subLine}<span class="tooltip-sub">${isEthnicOrCultureOnly(rawName,displayName)?"文化・居住域（推定）":"国家・文明"}${subjText}</span>`,
           { sticky: true, className: "polity-tooltip" }
         );
 
@@ -1169,12 +1143,12 @@
             rawName,
             jpName: resolved.jpName,
             displayName,
-            desc: resolved.desc,
+            desc: p.desc || resolved.desc,
             subject,
             subjectJp,
             partOf,
             capital,
-            precision,
+            precision: isEthnicOrCultureOnly(rawName,displayName) ? 1 : (currentYear<1886 ? 2 : precision),
             color,
             layers: []
           });
@@ -1213,6 +1187,7 @@
 
     polityCountChip.textContent = `表示勢力: ${currentPolities.length} 国家・部族`;
     renderPuppetLayer(currentYear, polityMap, activePuppetFeatures);
+    drawCityExceptions(currentYear);
     if (provinceLayer && showProvinces && provinceLayer.bringToFront) provinceLayer.bringToFront();
     renderPolityList();
   }
@@ -1246,7 +1221,7 @@
           const p = feat.properties;
           const color = getAssignedColor(canonicalColorKey(p.patron, year));
           const typeLabel =
-            p.kind === "puppet"
+            p.kind === "culture" ? "文化・居住域（推定）" : p.kind === "puppet"
               ? `傀儡政権（宗主国: ${p.patronJp}と同色）`
               : p.kind === "warlord"
               ? `実効支配勢力（地方軍閥・独立政権）`
@@ -1269,7 +1244,7 @@
             subjectJp: p.patronJp,
             partOf: typeLabel,
             capital: p.capital || "",
-            precision: 3,
+            precision: p.kind === "culture" ? 1 : 2,
             color,
             layers: [layer]
           };
@@ -1343,7 +1318,7 @@
     if (polity.partOf && polity.partOf !== polity.rawName) {
       props.push(`文化・民族グループ: ${polity.partOf}`);
     }
-    props.push(isTribal ? "境界: 緩やかな勢力圏" : "境界: 明確な国境");
+    props.push(isTribal ? "境界: 緩やかな勢力圏" : currentYear<1886 || currentYear>2019 || polity.precision<3 ? "境界: 概略・推定を含む" : "境界: CShapes 基準");
 
     props.forEach((text) => {
       const span = document.createElement("span");
@@ -1467,13 +1442,13 @@
     `;
   }
 
-  // 年を設定（BC3000〜1885は10年刻み、1886〜2026は1年刻み！）
+  // 独自領域が10年単位の時期は従来の刻みを維持。1800年から年次表示。
   async function setYear(year, immediate = false) {
     let target = Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.round(year)));
-    if (target < CSHAPES_START_YEAR) {
-      target = Math.round(target / 10) * 10;
-      if (target >= CSHAPES_START_YEAR) target = 1880;
-    }
+    if (target < 1800) target = Math.min(1790, Math.round(target / 10) * 10);
+    const myToken = ++fetchToken;
+    clearTimeout(debounceTimer);
+    loadingPill.classList.add("hidden");
     currentYear = target;
     yearSlider.value = String(currentYear);
     currentYearBadge.textContent = formatYear(currentYear);
@@ -1496,24 +1471,15 @@
 
     // ===== 1886年〜2026年：CShapes 2.0 1年刻みローカル精密データ =====
     if (currentYear >= CSHAPES_START_YEAR && Array.isArray(window.CSHAPES_FEATURES)) {
-      const effectiveYear = Math.min(CSHAPES_MAX_YEAR, currentYear);
-      const sourceKey = `cs:${currentYear}`;
-      snapshotChip.textContent =
-        currentYear <= CSHAPES_MAX_YEAR
-          ? `CShapes 2.0（${currentYear}年・1年刻み精密国境）`
-          : `CShapes 2.0 最新国境ベース（${currentYear}年表示）`;
-      eraNote.textContent =
-        currentYear < 1914
-          ? "帝国主義・日清/日露戦争・列強の時代（1年ごとに国境変化！）"
-          : currentYear <= 1945
-          ? "二つの世界大戦と激動の20世紀前半（1年ごとに国境変化！）"
-          : currentYear <= 1991
-          ? "冷戦・植民地独立ラッシュ・ソ連崩壊へ（1年ごとに国境変化！）"
-          : "現代の国際秩序（ソ連崩壊後〜2026年）";
 
+      const sourceKey = `cs:${currentYear}`;
+      snapshotChip.textContent = currentYear <= 2019 ? "CShapes 2.0 ・ 9月1日基準" : currentYear===2020 ? "参考図 ・ 2019年9月" : currentYear===2021 ? "実効支配優先 ・ 2021年12月公開版" : "実効支配優先 ・ 2022年5月公開版";
+      eraNote.textContent = currentYear > 2019 ? currentYear===2020 ? "CShapes 最終版を使用" : "Natural Earth ・ 公開時の資料、戦線は対象外" :
+        showWartime && ((currentYear>=1914 && currentYear<=1918)||(currentYear>=1937&&currentYear<=1945))
+        ? "戦時表示は年内の概略。前線は推定" : "政体・植民地名は年代別に補正";
       if (loadedSourceKey === sourceKey) return;
       loadedSourceKey = sourceKey;
-      const geojson = buildCShapesGeoJson(effectiveYear);
+      const geojson = buildCShapesGeoJson(currentYear);
       renderGeoJson(geojson);
       return;
     }
@@ -1522,23 +1488,24 @@
     const snap = findNearestPreModernSnapshot(currentYear);
     currentSnap = snap;
     const sourceKey = `hb:${snap.file}:${currentYear}`;
-    snapshotChip.textContent = `精密地図: ${snap.label}（年代補正つき）`;
-    eraNote.textContent = snap.note;
+    snapshotChip.textContent = currentYear>=1816 ? "欧州年別図 ・ 他地域は概略" : "歴史復元図 ・ 推定を含む";
+    eraNote.textContent = currentYear>=1816 ? "欧州はCShapes-Europe、欧州外は概略" : (currentYear===snap.year ? snap.note : "近接時代の領域を含む");
+    eraNote.title=eraNote.textContent;
 
     if (loadedSourceKey === sourceKey) return;
 
     const loadTask = async () => {
-      const myToken = ++fetchToken;
+
       const alreadyCached = geoJsonCache.has(snap.file);
       if (!alreadyCached) {
-        loadingText.textContent = `${snap.label} の精密地図データを読み込み中...`;
+        loadingText.textContent = "歴史地図を読み込み中...";
         loadingPill.classList.remove("hidden");
       }
       try {
         const data = await fetchHistoricalBasemap(snap.file);
         if (myToken !== fetchToken) return;
         loadedSourceKey = sourceKey;
-        renderGeoJson(data);
+        renderGeoJson(HistoryMap.historical(data,currentYear,snap.year));
       } catch (err) {
         if (myToken !== fetchToken) return;
         polityCountChip.textContent = "読み込み失敗（ネット接続を確認してね）";
@@ -1565,7 +1532,7 @@
   function jumpSnapshot(delta) {
     stopPlayback();
     const allYears = [
-      ...preModernSnapshots.map((s) => s.year),
+      ...preModernSnapshots.map((s) => s.year < 1800 ? Math.round(s.year/10)*10 : s.year), 1885,
       1886, 1895, 1900, 1910, 1914, 1920, 1938, 1945, 1960, 1991, 2000, 2026
     ];
     if (delta > 0) {
@@ -1593,8 +1560,8 @@
     }
     btnPlay.textContent = "⏸ 停止";
     const stepPlay = () => {
-      if (currentYear >= CSHAPES_START_YEAR) {
-        const next = currentYear >= MAX_YEAR ? CSHAPES_START_YEAR : currentYear + 1;
+      if (currentYear >= 1800) {
+        const next = currentYear >= MAX_YEAR ? 1800 : currentYear + 1;
         setYear(next, true);
       } else {
         const idx = preModernSnapshots.findIndex((s) => s.file === currentSnap.file);
@@ -1626,13 +1593,13 @@
 
   btnMinus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear <= CSHAPES_START_YEAR ? currentYear - 10 : currentYear - 1;
+    const next = currentYear <= 1800 ? currentYear - 10 : currentYear - 1;
     setYear(next, true);
   });
 
   btnPlus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear < CSHAPES_START_YEAR ? Math.max(CSHAPES_START_YEAR, currentYear + 10) : currentYear + 1;
+    const next = currentYear < 1800 ? currentYear + 10 : currentYear + 1;
     setYear(next, true);
   });
 
@@ -1645,6 +1612,7 @@
     if (activeBaseLayer) map.removeLayer(activeBaseLayer);
     activeBaseLayer = baseLayers[key].addTo(map);
     if (geoJsonLayer && geoJsonLayer.bringToFront) geoJsonLayer.bringToFront();
+    cityLayer.eachLayer(layer=>layer.bringToFront());
     if (puppetLayer && puppetLayer.bringToFront) puppetLayer.bringToFront();
   });
 

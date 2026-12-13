@@ -6,14 +6,15 @@ window.WARTIME_TERRITORY_RULES = [
   // 第一次世界大戦（WW1: 1914〜1918年）
   // =========================================================
   { from: 1914, to: 1918, countries: ["Belgium", "Luxembourg"], occupier: "Germany", occupierJp: "ドイツ帝国", note: "WW1でドイツ帝国軍が占領" },
-  { from: 1915, to: 1918, countries: ["Serbia", "Montenegro"], occupier: "Austria-Hungary", occupierJp: "オーストリア＝ハンガリー帝国", note: "WW1で中央同盟国軍が占領" },
-  { from: 1916, to: 1918, countries: ["Rumania"], occupier: "Germany", occupierJp: "中央同盟国（ドイツ等）", note: "WW1でブカレスト陥落後に中央同盟国が占領" },
+  { from: 1916, to: 1918, countries: ["Serbia", "Montenegro"], occupier: "Austria-Hungary", occupierJp: "オーストリア＝ハンガリー帝国", note: "WW1で中央同盟国軍が占領" },
+  { from: 1917, to: 1918, countries: ["Rumania"], occupier: "Rumania", occupierJp: "中央同盟国が一部占領", note: "WW1でブカレスト陥落後に中央同盟国が占領" },
 
   // =========================================================
   // 第二次世界大戦（WW2: 1938〜1944年）— ナチス・ドイツ
   // =========================================================
   { from: 1938, to: 1944, countries: ["Austria"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1938年アンシュルス（独墺合邦）でドイツに併合" },
-  { from: 1939, to: 1944, countries: ["Czechoslovakia", "Poland", "Danzig"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1939年にドイツが併合・占領（WW2開戦）" },
+  { from: 1939, to: 1944, countries: ["Danzig"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1939年にドイツが併合・占領（WW2開戦）" },
+  { from: 1941, to: 1943, countries: ["Poland"], occupier: "Germany", occupierJp: "ドイツ占領下", note: "1941年の独ソ戦開始後。戦前の国境を用いた概略" },
   { from: 1940, to: 1944, countries: ["Denmark", "Norway", "Netherlands"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1940年の電撃戦でドイツが占領" },
   { from: 1940, to: 1943, countries: ["Belgium", "Luxembourg"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1940年にドイツが占領（1944年9月に連合軍が解放）" },
   { from: 1940, to: 1943, countries: ["France"], occupier: "Germany", occupierJp: "ナチス・ドイツ", note: "1940年パリ陥落〜1944年ノルマンディー上陸で解放されるまでドイツ勢力圏" },
