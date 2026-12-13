@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","history"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","history"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {
@@ -40,6 +40,23 @@ console.log("1886〜2019年の同名重複なし。近現代の検査地点も�
 if (process.argv[2]) {
   const cache=new Map();
   const list=MAP_SNAPSHOTS.filter(t=>t.year<1886);
+  const rome="共和政ローマ", carthage="カルタゴ";
+  for(let b=509;b>=27;b--){
+    const snap=HistoryMap.snapshot(-b,list);
+    if(!cache.has(snap.file))cache.set(snap.file,JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    const features=HistoryMap.historical(cache.get(snap.file),-b,snap.year).features;
+    const roman=b===27?"Roman Empire":rome;
+    const check=(x,y,owner)=>assert.deepEqual(names(features,x,y),[owner],"BC"+b+" "+x+","+y);
+    check(12.49,41.9,roman);
+    check(10.32,36.85,b>146?carthage:roman);
+    assert.equal(features.some(f=>f.properties.NAME===carthage),b>146);
+    check(13.36,38.12,b>241?carthage:roman);
+    check(9.1,39.24,b>238?carthage:roman);
+    check(15.29,37.07,b>241?"シチリアのギリシア諸都市":b>212?"シュラクサイ王国":roman);
+    if(b<=237)check(-.98,37.61,b>209?carthage:roman);
+    check(-6.27,36.52,b>206?carthage:roman);
+  }
+  console.log("紀元前509〜27年のローマ・カルタゴと西地中海の帰属検査に合格。");
   assert.match(POLITY_JP_DICT["Empire of Alexander"].jp,/マケドニア/);
   for (const y of [-500,-400,-350,-340,-330,-323,-320,-300]) {
     const snap=HistoryMap.snapshot(y,list);

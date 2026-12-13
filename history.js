@@ -33,9 +33,40 @@ window.HistoryMap = (() => {
   function feature(name,geometry,key=name,desc="",capital="") {
     return {type:"Feature",geometry,properties:{NAME:name,SUBJECTO:key,CAP:capital,BORDERPRECISION:2,atlas:true,desc}};
   }
+  // 境界の変更年は、その年の主な出来事が終わった時点で表示。
+  const republic = window.MEDITERRANEAN;
+  const republicYears = republic.stages.map(s=>-s.bc);
+  function mediterranean(base,y,source) {
+    const stage = republic.stages.findLast(s=>-s.bc<=y);
+    const {pool}=republic;
+    const features=[];
+    for(const f of base.features){
+      const name=f.properties.NAME;
+      if(["Rome","Roman Republic","Carthage","Carthaginian Empire"].includes(name))continue;
+      if(source===-300 && name==="Italy")continue; // シチリア西部の誤記
+      // 同名のギリシア諸都市などを区別するため、元図形の最初の頂点も照合する。
+      let point=f.geometry.coordinates;
+      while(Array.isArray(point[0]))point=point[0];
+      const key=name+"@"+point.slice(0,2).map(v=>v.toFixed(5)).join(",");
+      if(!Object.hasOwn(stage.cuts,key))features.push(f);
+      else if(stage.cuts[key]!=null)features.push({...f,geometry:pool[stage.cuts[key]]});
+    }
+    const roman = y<-272 ? "ラティウムからイタリア半島へ拡大。周辺の同盟市を含む。" :
+      y<-241 ? "半島の同盟市を含む。第一次ポエニ戦争の講和でシチリア西部を取得。" :
+      y<-201 ? "シチリア西部、サルディニアなどへ拡大。ハンニバルの一時的な進軍範囲は含めない。" :
+      y<-146 ? "第二次ポエニ戦争後、イベリア半島の東部と南部に進出。カルタゴは北アフリカに存続。" :
+      "第三次ポエニ戦争でカルタゴを滅ぼし、旧領の一部をアフリカ属州に編入。";
+    const punic = y<-241 ? "北アフリカを中心に西地中海に広がる海洋勢力。海外の交易拠点・従属都市を含む。" :
+      y<-201 ? "シチリア西部を失い、その後サルディニア・コルシカも失う。バルカ家のイベリア進出とローマの反攻で勢力圏が変化。" :
+      "第二次ポエニ戦争後も北アフリカに存続。紀元前146年、第三次ポエニ戦争で滅亡。";
+    for(const id of stage.rome)features.push(feature("共和政ローマ",pool[id],"Roman Empire",roman+" 概略の勢力圏で、すべてが直轄地ではない。","ローマ"));
+    for(const id of stage.carthage)features.push(feature("カルタゴ",pool[id],"Carthage",punic+" 海岸部の塗りは勢力圏の目安。","カルタゴ"));
+    for(const id of stage.greek)features.push(feature(y<-241?"シチリアのギリシア諸都市":"シュラクサイ王国",pool[id],"Syracuse","シチリア東部の概略。シュラクサイは紀元前212年に陥落。"));
+    return {...base,features};
+  }
   function snapshot(y,list) {
     // 政権交代をまたぐ先取りを抑止。地域別補正は下で合成する。
-    const windows=[[-360,-340,-400],[-50,-28,-100],[451,475,400],[642,660,700],[711,750,700],
+    const windows=[[-361,-335,-400],[-149,-147,-200],[-50,-28,-100],[451,475,400],[642,660,700],[711,750,700],
       [1497,1525,1500],[1750,1775,1715],[1800,1814,1800],[1815,1847,1815],[1848,1885,1880]];
     const forced=windows.find(([a,b])=>y>=a&&y<=b);
     return forced ? list.find(t=>t.year===forced[2]) :
@@ -80,11 +111,16 @@ window.HistoryMap = (() => {
     return {type:"FeatureCollection",features};
   }
   function historical(base,y,source) {
+    if(y>=-509 && y<=-28)base=mediterranean(base,y,source);
     const features=[], seen=new Set();
     const europe=y>=1816 && y<=1885;
     const replacements=europe?cuts[source]:null;
     for(const f of base.features) {
       const n=f.properties.NAME;
+      if(source===-1 && n==="Roman Empire"){
+        features.push({...f,geometry:republic.pool[republic.empire]});
+        continue;
+      }
       // ペラを含む本土だけを分割。西地中海のギリシア植民市は残す。
       if(y>=-500 && (source===-500 || source===-400) && n==="Greek city-states" &&
           f.geometry.type==="MultiPolygon" && f.geometry.coordinates.some(poly=>poly[0].some(([x,z])=>x>21 && x<25 && z>39 && z<42))){
@@ -195,5 +231,5 @@ window.HistoryMap = (() => {
     }
     return result.map(p=>({type:"Feature",properties:p,geometry:p.geometry}));
   }
-  return {snapshot,modern,historical,overlays};
+  return {snapshot,modern,historical,overlays,republicYears};
 })();

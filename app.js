@@ -43,7 +43,6 @@
   // 状態
   let currentYear = -3000;
   let loadedSourceKey = null; // "hb:world_bc3000.geojson" or "cs:1910"
-  let currentSnap = window.MAP_SNAPSHOTS[0];
   let fillOpacity = Number(opacitySlider.value) / 100;
   let geoJsonLayer = null;
   let puppetLayer = null;
@@ -232,6 +231,7 @@
     "Canada": "#f472b6",
     "Australia": "#fb7185",
     "Roman Empire": "#be123c",
+    "Carthage": "#007c83",
     "Byzantine Empire": "#7e22ce",
     "Mongol Empire": "#4338ca",
 
@@ -888,7 +888,7 @@
 
   // アクティブな傀儡・軍閥・戦線フィーチャー一覧を取得
   function getActivePuppetFeatures(year) {
-    return HistoryMap.overlays(year,showWartime,window.PUPPET_STATES);
+    return HistoryMap.overlays(regionalYear(year),showWartime,window.PUPPET_STATES);
   }
 
   // 古代の四大文明など、BORDERPRECISION=1でも必ず表示したい著名文明リスト
@@ -1072,7 +1072,7 @@
     selectedLayer = null;
 
     const filteredFeatures = (geojson.features || []).filter((f) =>
-      shouldDisplayFeature(f.properties || {}, currentYear)
+      shouldDisplayFeature(f.properties || {}, regionalYear(currentYear))
     );
     const filteredGeoJson = { type: "FeatureCollection", features: filteredFeatures };
 
@@ -1443,10 +1443,14 @@
     `;
   }
 
-  // 独自領域が10年単位の時期は従来の刻みを維持。1800年から年次表示。
+  // 地中海以外の独自領域は10年単位のデータなので、年次選択時も前後の空白を作らない。
+  function ancientStep(y) {return y>=-509 && y<=-1;}
+  function regionalYear(y) {return ancientStep(y) ? Math.round(y/10)*10 : y;}
+  const timelineStops=[...new Set([...preModernSnapshots.map(s=>s.year<1800 && !ancientStep(s.year)?Math.round(s.year/10)*10:s.year),
+    ...HistoryMap.republicYears,-264,-201,-149,-146,-27,1885,1886,1895,1900,1910,1914,1920,1938,1945,1960,1991,2000,2026])].sort((a,b)=>a-b);
   async function setYear(year, immediate = false) {
     let target = Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.round(year)));
-    if (target < 1800 && target !== -323) target = Math.min(1790, Math.round(target / 10) * 10);
+    if (target < 1800 && !ancientStep(target)) target = Math.min(1790, Math.round(target / 10) * 10);
     const myToken = ++fetchToken;
     clearTimeout(debounceTimer);
     loadingPill.classList.add("hidden");
@@ -1487,10 +1491,17 @@
 
     // ===== BC3000〜1885年：historical-basemaps + overrides.js =====
     const snap = findNearestPreModernSnapshot(currentYear);
-    currentSnap = snap;
     const sourceKey = `hb:${snap.file}:${currentYear}`;
     snapshotChip.textContent = currentYear>=1816 ? "欧州年別図 ・ 他地域は概略" : "歴史復元図 ・ 推定を含む";
     eraNote.textContent = currentYear>=1816 ? "欧州はCShapes-Europe、欧州外は概略" : (currentYear===snap.year ? snap.note : "近接時代の領域を含む");
+    if(currentYear>=-509 && currentYear<=-27){
+      snapshotChip.textContent="地中海 ・ 同盟市を含む概略";
+      eraNote.textContent=currentYear===-27?"アウグストゥスと帝政の始まり":
+        currentYear===-323?snap.note:currentYear<-264?"共和政ローマとカルタゴ":
+        currentYear<-241?"第一次ポエニ戦争":currentYear<-218?"シチリアと西地中海の勢力交代":
+        currentYear<-201?"第二次ポエニ戦争":currentYear<-149?"カルタゴは北アフリカに存続":
+        currentYear<-146?"第三次ポエニ戦争":currentYear===-146?"カルタゴ滅亡・アフリカ属州の成立":"共和政ローマの地中海進出";
+    }
     eraNote.title=eraNote.textContent;
 
     if (loadedSourceKey === sourceKey) return;
@@ -1532,10 +1543,7 @@
   // 前後の時代スナップショットへジャンプ
   function jumpSnapshot(delta) {
     stopPlayback();
-    const allYears = [
-      ...preModernSnapshots.map((s) => s.year < 1800 && s.year !== -323 ? Math.round(s.year/10)*10 : s.year), 1885,
-      1886, 1895, 1900, 1910, 1914, 1920, 1938, 1945, 1960, 1991, 2000, 2026
-    ];
+    const allYears = timelineStops;
     if (delta > 0) {
       const next = allYears.find((y) => y > currentYear);
       setYear(next !== undefined ? next : MAX_YEAR, true);
@@ -1565,12 +1573,7 @@
         const next = currentYear >= MAX_YEAR ? 1800 : currentYear + 1;
         setYear(next, true);
       } else {
-        const idx = preModernSnapshots.findIndex((s) => s.file === currentSnap.file);
-        if (idx < preModernSnapshots.length - 1) {
-          setYear(preModernSnapshots[idx + 1].year, true);
-        } else {
-          setYear(CSHAPES_START_YEAR, true);
-        }
+        setYear(timelineStops.find(y=>y>currentYear) ?? 1800,true);
       }
     };
     playTimer = setInterval(stepPlay, currentYear >= CSHAPES_START_YEAR ? 800 : 2800);
@@ -1580,7 +1583,7 @@
   yearSlider.addEventListener("input", (e) => {
     stopPlayback();
     const year=Number(e.target.value);
-    setYear(Math.abs(year + 323)<=1 ? -323 : year, false);
+    setYear(year, false);
   });
 
   btnMinus10.addEventListener("click", () => {
@@ -1595,13 +1598,13 @@
 
   btnMinus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear === -320 ? -323 : currentYear <= 1800 ? currentYear - 10 : currentYear - 1;
+    const next = ancientStep(currentYear) || currentYear===0 || currentYear>1800 ? currentYear-1 : currentYear-10;
     setYear(next, true);
   });
 
   btnPlus1.addEventListener("click", () => {
     stopPlayback();
-    const next = currentYear === -330 ? -323 : currentYear === -323 ? -320 : currentYear < 1800 ? currentYear + 10 : currentYear + 1;
+    const next = ancientStep(currentYear) || currentYear===-510 || currentYear>=1800 ? currentYear+1 : currentYear+10;
     setYear(next, true);
   });
 
