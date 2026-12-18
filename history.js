@@ -72,7 +72,57 @@ window.HistoryMap = (() => {
     return forced ? list.find(t=>t.year===forced[2]) :
       list.reduce((best,t)=>Math.abs(t.year-y)<Math.abs(best.year-y)?t:best);
   }
+  // Match unchanged territory across the two map series. Keep the Euro chart and
+  // regional overlays. Only reuse outlines in the dated groups in build-transition.py.
+  function transition(features,y) {
+    if(y<1880 || y>2020)return features;
+    const {stages,pool,extras,canaries}=window.TRANSITION;
+    const stage=y<=1915?stages[Object.keys(stages).findLast(t=>+t<=y)]:null;
+    const islands=new Set(["Greenland","United States Virgin Islands","Antigua and Barbuda","Anguilla","Dominica","Saint Kitts and Nevis"]);
+    // Reuse only coastal outlines; names and administration are resolved by year.
+    features=features.filter(f=>!islands.has(f.properties.NAME));
+    for(const [name,,id] of window.RECENT_MAP.versions["v5.1.2"]){
+      if(islands.has(name))features.push(feature(name,window.RECENT_MAP.pool[id],name,"島の輪郭はNatural Earthの海岸線を使用。"));
+    }
+    const raw=(n,id)=>({type:"Feature",geometry:pool[id],properties:{NAME:n,SUBJECTO:n,atlas:true,BORDERPRECISION:2}});
+    if(y<1886){
+      const drop=new Set([...stage.drop,"Spain","United Kingdom of Great Britain and Ireland"]);
+      features=features.filter(f=>!drop.has(f.properties.NAME));
+      features.push(feature("カナリア諸島（スペイン領）",pool[canaries],"Spain"));
+      const add=new Set(stage.add);
+      for(const f of cshapes(1886,window.CSHAPES_FEATURES,false).features){
+        const n=f.properties.NAME;
+        if(!add.has(n))continue;
+        // U.S. and colonial capitals in the later series can be anachronistic.
+        features.push({...f,properties:{...f.properties,atlas:true,CAP:"",BORDERPRECISION:2}});
+      }
+    }else{
+      for(const [name,id] of Object.entries(extras)){
+        if(name==="Kingdom of Hawaii" && y>=1898)continue;
+        if(name==="Netherlands Antilles" && y>=2010)continue;
+        if(!features.some(f=>f.properties.NAME===name))features.push(raw(name,id));
+      }
+    }
+    if(stage){
+      features=features.flatMap(f=>{
+        const n=f.properties.NAME;
+        if(!Object.hasOwn(stage.cuts,n))return [f];
+        const id=stage.cuts[n];
+        return id==null?[]:[{...f,geometry:pool[id],properties:{...f.properties,BORDERPRECISION:2}}];
+      });
+      for(const [name,id] of Object.entries(stage.fill)){
+        const f=raw(name==="Benin"?"Kingdom of Benin":name,id);
+        f.properties.desc="現地勢力や沿岸拠点の概略。植民地の領有主張と実際の支配範囲には差があります。";
+        features.push(f);
+      }
+    }
+    return features;
+  }
   function modern(y,all,war) {
+    const base=cshapes(y,all,war);
+    return {...base,features:transition(base.features,y)};
+  }
+  function cshapes(y,all,war) {
     if(y>=2021){
       const {versions,pool}=window.RECENT_MAP;
       const version=y===2021?"v5.0.0":"v5.1.2";
@@ -106,7 +156,7 @@ window.HistoryMap = (() => {
       }
       const occupied=(/^German /.test(n) && (y<1949 || (y===1949 && n==="German Democratic Republic"))) ||
         (n.startsWith("Korea,") && y<1948);
-      features.push({type:"Feature",geometry,properties:{NAME:n,SUBJECTO:n,PARTOF:"",CAP:occupied?"":p.CAP||"",BORDERPRECISION:3}});
+      features.push({type:"Feature",geometry,properties:{NAME:n,SUBJECTO:n,PARTOF:"",CAP:occupied || (y<1900 && ["Alaska","Mozambique","Botswana","Namibia","Equatorial Guinea","Senegal","Djibouti","Bolivia","Morocco","Ethiopia"].includes(n))?"":p.CAP||"",BORDERPRECISION:3}});
     }
     return {type:"FeatureCollection",features};
   }
@@ -286,7 +336,7 @@ window.HistoryMap = (() => {
       if(from<=y && y<=to && !(n==="Tunisia" && y>=1878)) features.push(feature(europeName(n,y),g,n==="Frankfurt"?"Free City Main":n==="Germany" && y<1867?"Prussia":n,
         "ETH CShapes-Europe。欧州部分の年別復元。小国や従属領は一部統合。",cap));
     }
-    return {type:"FeatureCollection",features};
+    return {type:"FeatureCollection",features:transition(features,y)};
   }
   function overlays(y,war,items) {
     const result=[];
@@ -300,6 +350,10 @@ window.HistoryMap = (() => {
       if(p.id==="ww2-italy-north" && y===1943)continue;
       if(p.id==="jp-china-1937"){
         result.push({...p,geometry:regions.north37,name:"日本軍占領地（北平・天津周辺の概略）",capital:"",desc:"1937年夏の占領地。近郊の境界は推定。南京は12月陥落。"});
+        continue;
+      }
+      if(p.id.startsWith("sync1885-egypt") && y>=1882){
+        result.push({...p,patron:"United Kingdom",patronJp:"イギリス",name:"エジプト副王領（イギリス占領下）"});
         continue;
       }
       if(p.id.startsWith("sync1885-egypt") && y<1882){

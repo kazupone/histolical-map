@@ -1,6 +1,51 @@
 // CHRONO ATLAS 年代別・国名＆領土帰属の独自補正ルール
 // 古代〜現代で元データの表記ブレや領土帰属を年号に応じて正確に上書きする
 
+// 地名は部分文字列で推定しない。別名、複合名、歴史上の同名異国を明示する。
+Object.assign(window.POLITY_JP_DICT,{
+  "Hän":"ハン族（北米ユーコン川流域）","Buganda":"ブガンダ王国","Sultanate of Damagaram":"ダマガラム・スルタン国",
+  "Sweden–Norway":"スウェーデン＝ノルウェー","Trucial Oman":"休戦オマーン（休戦諸国）",
+  "Zululand":"ズールー王国","Harer (Egypt)":"ハラール（エジプト支配期）",
+  "French Indochina":"フランス領インドシナ","Cochin China":"コーチシナ",
+  "Austria Hungary":"オーストリア＝ハンガリー帝国","United States Virgin Islands":"アメリカ領ヴァージン諸島",
+  "Netherlands Antilles":"オランダ領アンティル諸島","Turks and Caicos Islands":"タークス・カイコス諸島",
+  "Kingdom of Brazil":"ブラジル王国","United Kingdom of Great Britain and Ireland":"イギリス（連合王国）",
+  "Saint-Domingue":"サン＝ドマング","Santo Domingo":"サントドミンゴ",
+  "Habsburg Netherlands":"ハプスブルク領ネーデルラント","Austrian Netherlands":"オーストリア領ネーデルラント",
+  "Sardinia-Piedmont":"サルデーニャ王国","Baden":"バーデン","Palatinate":"プファルツ",
+  "Polish–Lithuanian Commonwealth":"ポーランド＝リトアニア共和国","Sikkim (Indian princely state)":"シッキム王国",
+  "Mysore (Indian princely state)":"マイソール藩王国","Mahratta states":"マラーター諸国",
+  "Ceylon (Dutch)":"オランダ領セイロン","Milano (Austria)":"オーストリア領ミラノ",
+  "Maratha Confederacy":"マラーター同盟","Tsardom of Muscovy":"ロシア・ツァーリ国",
+  "Watassid Morocco":"ワッタース朝モロッコ","Novgorod-Seversky":"ノヴゴロド・セヴェルスキー",
+  "Caucasian Albania":"カフカス・アルバニア王国","Pechenegs":"ペチェネグ人",
+  "Kushan Principalities":"クシャーナ諸侯","Chen-La":"真臘","Ghaznavid Emirate":"ガズナ朝",
+  "Khwarazmian dynasty":"ホラズム・シャー朝","Georgian Kingdom":"グルジア王国",
+  "Croatian kingdom":"クロアチア王国","Icelandic Commonwealth":"アイスランド自由国",
+  "Caucasian Alans":"アラン人（カフカス）","Western Chalukyas":"西チャールキヤ朝",
+  "Rashtrakuta state":"ラーシュトラクータ朝","Pallava state":"パッラヴァ朝","Gurjara Pratihara":"プラティーハーラ朝",
+  "Champa City States":"チャンパ諸都市","Great Zimbabwe":"グレート・ジンバブエ",
+  "Emirate of the White Sheep Turks":"白羊朝","Oghuz Turks":"オグズ系トルコ人",
+  "Macedon and Hellenic League":"マケドニア王国とヘラス同盟","Imperial Hungary":"王領ハンガリー",
+  "Ming Chinese Empire":"明","Post-Ming Warlords":"明末清初の地方政権",
+  "Imperial Japan":"日本","Imperial Japan (Fujiwara)":"日本（藤原氏の時代）",
+  "Shogun Japan (Kamakura)":"日本（鎌倉幕府）","Japan (Warring States)":"日本（戦国時代）",
+  "Comanche":"コマンチ族","Nʉmʉnʉʉ (Comanche)":"コマンチ族","Adena":"アデナ文化","Adena Culture":"アデナ文化",
+  "Fourche Maline Culture":"フーシュ・マリーン文化","Xinca":"シンカ族","Salasaka":"サラサカ族",
+  "Passamaquoddy":"パサマクォディ族","Samish":"サミッシュ族","Mayangna":"マヤンナ族",
+  "Wolastoqiyik Wahsipekuk (Maliseet)":"マリシート族","Chinantla (Tsa ju jmí’)":"チナンテコ族",
+  "Mundurukânia (Wuy jugu)":"ムンドゥルク族","Apalachee":"アパラチー族","Apalachees":"アパラチー族",
+  "Miranha":"ミラーニャ族","Mayaimi":"マヤイミ族","Tamalipueca":"タマウリペカ族",
+  "Guachichiles":"グアチチル族","Nahua (Mexico)":"ナワ族（メキシコ）","Maya Yucateco":"ユカテク・マヤ族",
+  "Cherokee (Oklahoma)":"チェロキー族","Chiricahua Apache":"チリカワ・アパッチ族","Jicarilla Apache":"ヒカリヤ・アパッチ族",
+  "Mescalero Apache":"メスカレロ・アパッチ族","San Carlos Apache":"サンカルロス・アパッチ族",
+  "White Mountain Apache":"ホワイトマウンテン・アパッチ族","Paleo-Inuit":"古イヌイット文化",
+  "Koreans":"朝鮮半島の人々","Tibetans":"チベット人","Tibeto-Burmanese":"チベット・ビルマ語系民族",
+  "Vedic Aryans":"ヴェーダ時代のアーリヤ人","Norsemen":"ノース人","Dacians":"ダキア人",
+  "Prussians":"古プロイセン人","Proto-Slavs":"原スラヴ人","Arameans":"アラム人","Kushites":"クシュ人",
+  "Papuan":"パプア人","Papuans":"パプア人"
+});
+
 window.YEARLY_NAME_RULES = [
   // ===== 日本（縄文〜令和・統一王朝として（時代名）つきで統一） =====
   {
@@ -181,14 +226,67 @@ window.YEARLY_NAME_RULES = [
 window.TERRITORY_REASSIGN_RULES = [
   // 9月1日時点の政体と植民地。現在の国名で登録された古い区域を区別。
   ...[
+    ["Kingdom of Benin",1880,1896,"ベニン王国（現ナイジェリア南部）","Kingdom of Benin"],
+    ["Arabia",1848,1915,"アラビア半島内陸の諸勢力","Arabian interior"],
+    ["United Arab Emirates",1892,1971,"休戦諸国（イギリス保護下）","United Kingdom"],
+    ["Benin",1800,1885,"ベニン王国（現ナイジェリア南部）","Kingdom of Benin"],
+    ["Dahomey",1800,1893,"ダホメ王国（現ベナン南部）","Dahomey"],
+    ["Annam",1884,1885,"フランス保護下のベトナム（安南・トンキンなど）","France"],
+    ["Congo",1848,1884,"コンゴ王国周辺（下流域）","Kongo Kingdom"],
+    ["French Indochina",1859,1886,"フランス領コーチシナ・周辺保護領","France"],
+    ["Canada",1886,1930,"カナダ自治領","United Kingdom"],
+    ["Alaska",1867,1959,"アラスカ（アメリカ領）","United States"],
+    ["Newfoundland",1880,1948,"ニューファンドランド（英領）","United Kingdom"],
+    ["Cuba",1880,1898,"スペイン領キューバ","Spain"],
+    ["Puerto Rico",1880,1898,"スペイン領プエルトリコ","Spain"],
+    ["Puerto Rico",1899,2020,"アメリカ領プエルトリコ","United States"],
+    ["Belize",1880,1972,"英領ホンジュラス（ベリーズ）","United Kingdom"],
+    ["Guyana",1831,1965,"イギリス領ギアナ","United Kingdom"],
+    ["Surinam",1816,1974,"オランダ領ギアナ（スリナム）","Netherlands"],
+    ["French Guyana",1880,2020,"フランス領ギアナ","France"],
+    ["Brazil",1884,1889,"ブラジル帝国","Brazil"],
+    ["United States Virgin Islands",1755,1916,"デンマーク領西インド諸島","Denmark"],
+    ["Greenland",1814,2020,"グリーンランド（デンマーク領）","Denmark"],
+    ["Netherlands Antilles",1816,2009,"オランダ領カリブ諸島","Netherlands"],
+    ["Kingdom of Hawaii",1893,1893,"ハワイ臨時政府","Hawaii"],
+    ["Kingdom of Hawaii",1894,1897,"ハワイ共和国","Hawaii"],
+    ["Antigua and Barbuda",1880,1981,"アンティグア・バーブーダ（英領）","United Kingdom"],
+    ["Saint Kitts and Nevis",1880,1983,"セントクリストファー・ネイビス（英領）","United Kingdom"],
+    ["Dominica",1880,1978,"ドミニカ島（英領）","United Kingdom"],
+    ["Anguilla",1880,2020,"アンギラ（英領）","United Kingdom"],
+    ["Iceland",1880,1918,"アイスランド（デンマーク領）","Denmark"],
+    ["Hawaii",1898,1959,"ハワイ（アメリカ領）","United States"],
+    ["Guadeloupe",1880,2020,"グアドループ（フランス領）","France"],
+    ["Martinique",1880,2020,"マルティニーク（フランス領）","France"],
+    ["Bahamas",1880,1972,"イギリス領バハマ","United Kingdom"],
+    ["Jamaica",1880,1961,"イギリス領ジャマイカ","United Kingdom"],
+    ["Trinidad and Tobago",1880,1961,"トリニダード・トバゴ（英領）","United Kingdom"],
+    ["Barbados",1880,1966,"イギリス領バルバドス","United Kingdom"],
+    ["Egypt",1882,1914,"エジプト副王領（イギリス占領下）","United Kingdom"],
+    ["Cape Colony",1880,1909,"ケープ植民地（英領）","United Kingdom"],
+    ["Natal",1880,1909,"ナタール植民地（英領）","United Kingdom"],
+    ["British Bechuanaland",1885,1895,"英領ベチュアナランド（現南アフリカ北部）","United Kingdom"],
+    ["Botswana",1885,1965,"ベチュアナランド保護領（現ボツワナ）","United Kingdom"],
+    ["Lagos",1880,1906,"ラゴス植民地（英領）","United Kingdom"],
+    ["Oil Rivers Protectorate",1885,1899,"オイルリバーズ・ニジェール沿岸保護領（英領）","United Kingdom"],
+    ["Gambia",1880,1888,"ガンビア（英領）","United Kingdom"],
+    ["Mauritius",1880,1967,"イギリス領モーリシャス","United Kingdom"],
+    ["Reunion",1880,2020,"レユニオン（フランス領）","France"],
+    ["Eritrea",1885,1889,"イタリア支配下の紅海沿岸拠点","Italy"],
+    ["Djibouti",1884,1895,"オボック周辺（フランス支配地域）","France"],
+    ["Senegal",1880,1894,"フランス領セネガル","France"],
+    ["Congo",1885,1959,"フランス領コンゴ（ブラザヴィル）","France"],
+    ["Morocco",1886,1911,"モロッコ（アラウィー朝）","Morocco"],
+    ["Tunisia",1886,1955,"フランス領チュニジア","France"],
+    ["Sweden",1886,1905,"スウェーデン＝ノルウェー","Sweden"],
     ["German Federal Republic",1945,1948,"ドイツ西部（米英仏占領地区）","Western occupation zones"],
     ["German Democratic Republic",1945,1949,"ドイツ東部（ソ連占領地区）","Soviet occupation zone"],
     ["Korea, Republic of",1945,1945,"朝鮮南部（降伏・米軍進駐前）","Southern Korea"],
     ["Korea, Republic of",1946,1947,"朝鮮南部（米軍政）","Southern Korea"],
     ["Korea, People's Republic of",1945,1948,"朝鮮北部（ソ連占領地域）","Northern Korea"],
     ["Transvaal",1902,1909,"イギリス領トランスヴァール","United Kingdom"],
-    ["Congo, Democratic Republic of (Zaire)",1886,1908,"コンゴ自由国","Congo Free State"],
-    ["Philippines",1886,1898,"スペイン領フィリピン","Spain"],
+    ["Congo, Democratic Republic of (Zaire)",1885,1908,"コンゴ自由国","Congo Free State"],
+    ["Philippines",1880,1898,"スペイン領フィリピン","Spain"],
     ["Philippines",1899,1934,"アメリカ領フィリピン","United States"],
     ["Philippines",1935,1945,"フィリピン・コモンウェルス（米国統治下）","United States"],
     ["Tanzania (Tanganyika)",1947,1961,"イギリス信託統治領タンガニーカ","United Kingdom"],
@@ -331,9 +429,12 @@ window.applyCustomOverrides = function (rawName, rawSubject, year) {
   const nameLower = (rawName || "").trim().toLowerCase();
   const subjLower = (rawSubject || "").trim().toLowerCase();
 
+  // 年代をまたいで同じ形状を使う対象のうち、当時すでに存在した領域のみ。
+  const stages = year>=1880 && year<1886 && window.TRANSITION?.stages;
+  const continuity = stages && stages[Object.keys(stages).findLast(start=>+start<=year)]?.add.includes(rawName);
   // 1. 領土帰属の上書き（台湾・朝鮮・英仏独白伊葡西蘭の植民地など）
   for (const rule of window.TERRITORY_REASSIGN_RULES) {
-    if (year >= rule.from && year <= rule.to) {
+    if ((year >= rule.from || (continuity && rule.from===1886)) && year <= rule.to) {
       const hit = rule.match.some((m) =>
         rule.exact
           ? nameLower === m.toLowerCase()

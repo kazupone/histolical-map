@@ -222,6 +222,10 @@
     "Bolivia": "#84cc16",
     "Paraguay": "#06b6d4",
     "Uruguay": "#60a5fa",
+    "Congo Free State": "#008c95",
+    "Benin Kingdom": "#7e22ce",
+    "Sokoto Caliphate": "#b45309",
+    "Damagaram": "#0e7490",
     "Canada": "#f472b6",
     "Australia": "#fb7185",
     "Roman Empire": "#be123c",  // ローマ帝国・共和政ローマ（赤系統）
@@ -531,8 +535,11 @@
   // 強化版・日本語化エンジン（アクセント正規化・植民地括弧・複数形s・接頭辞/接尾辞対応）
   function lookupJapanese(rawName) {
     if (!rawName) return null;
-    let clean = stripDiacritics(rawName);
     const dict = window.POLITY_JP_DICT;
+    // Hän（ユーコン川流域）と Han（漢）など、アクセントの有無を先に区別。
+    const exact = rawName.trim().normalize("NFC");
+    if(Object.hasOwn(dict,exact))return normalizeDictEntry(dict[exact]);
+    let clean = stripDiacritics(rawName);
 
     // 末尾の (FR) (UK) (Portugal) (Spain) (NL) などの植民地表記を処理
     let colonialPrefix = "";
@@ -645,19 +652,7 @@
       }
     }
 
-    // 3. 部分一致（4文字以上のキー）
-    for (const [k, v] of sortedDictEntries) {
-      const kl = stripDiacritics(k).toLowerCase();
-      if (kl.length >= 4 && lower.includes(kl)) {
-        const base = normalizeDictEntry(v);
-        if (jpPrefix || jpSuffix) {
-          const finalSuffix = jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
-          return { jp: `${jpPrefix}${base.jp}${finalSuffix}`, desc: base.desc };
-        }
-        return base;
-      }
-    }
-
+    // 語中の一部分で推定すると Comanche が Oman、Indochina が China になる。
     if (jpPrefix || jpSuffix) {
       // コア部分も英語のまま残る場合は未翻訳扱い（英字混じりの半端な訳を出さない）
       if (/[A-Za-z]/.test(work)) return null;
@@ -670,6 +665,9 @@
   function canonicalColorKey(name, year) {
     if (!name) return "unknown";
     const lower = name.trim().toLowerCase();
+    if(lower==="sweden–norway")return "Sweden";
+    if(lower==="kingdom of benin")return "Benin Kingdom";
+    if(lower==="buganda")return "Buganda";
 
     if (["empire of alexander","macedonian empire","macedon","macedon and hellenic league","kingdom of kassander"].includes(lower)) return "WE_Macedon";
     // 日本（全時代ローズ紅で一貫）
@@ -705,10 +703,10 @@
     if (lower.includes("ottoman") || lower === "turkey" || lower.includes("turkey (")) {
       return year <= 1922 ? "Ottoman Empire" : "Turkey";
     }
-    if (lower.includes("persia") || lower.includes("iran") || lower.includes("qajar") || lower.includes("safavid")) return "Iran";
+    if (lower.includes("persia") || /\biran\b/.test(lower) || lower.includes("qajar") || lower.includes("safavid")) return "Iran";
     if (lower.includes("frank") || lower.includes("caroling") || lower === "neustria" || lower === "austrasia" || lower === "vasconia") return "France";
     if (lower.includes("byzant") || lower.includes("eastern roman")) return "Byzantine Empire";
-    if (lower.includes("roman") && !lower.includes("holy roman") && !lower.includes("romania")) return "Roman Empire";
+    if (/\broman\b/.test(lower) && !lower.includes("holy roman") && !lower.includes("romania")) return "Roman Empire";
     if (lower.includes("umayyad") || lower.includes("cordoba") || lower.includes("al-andalus")) return "WE_Umayyad";
     if (lower.includes("abbasid")) return "WE_Abbasid";
     if (lower.includes("seljuk")) return "WE_Seljuk";
@@ -730,7 +728,7 @@
     if (lower.includes("brazil")) return "Brazil";
     if (lower.includes("mexico")) return "Mexico";
     if (lower.includes("argentina")) return "Argentina";
-    if (lower.includes("chile")) return "Chile";
+    if (/\bchile\b/.test(lower)) return "Chile";
     if (lower.includes("peru")) return "Peru";
     if (lower.includes("colombia")) return "Colombia";
     if (lower.includes("venezuela")) return "Venezuela";
@@ -1564,6 +1562,10 @@
       eraNote.textContent = currentYear > 2019 ? currentYear===2020 ? "CShapes 最終版を使用" : "Natural Earth ・ 公開時の資料、戦線は対象外" :
         showWartime && ((currentYear>=1914 && currentYear<=1918)||(currentYear>=1937&&currentYear<=1945))
         ? "戦時表示は年内の概略。前線は推定" : "政体・植民地名は年代別に補正";
+      if(currentYear<=1915){
+        snapshotChip.textContent="CShapes ・ 地域別補正";
+        eraNote.textContent="現地勢力・植民地は推定を含む";
+      }
       if (loadedSourceKey === sourceKey) return;
       loadedSourceKey = sourceKey;
       const geojson = buildCShapesGeoJson(currentYear);
@@ -1583,6 +1585,10 @@
         currentYear<-241?"第一次ポエニ戦争":currentYear<-218?"シチリアと西地中海の勢力交代":
         currentYear<-201?"第二次ポエニ戦争":currentYear<-149?"カルタゴは北アフリカに存続":
         currentYear<-146?"第三次ポエニ戦争":currentYear===-146?"カルタゴ滅亡・アフリカ属州の成立":"共和政ローマの地中海進出";
+    }
+    if(currentYear>=1880 && currentYear<=1885){
+      snapshotChip.textContent="歴史復元図 ・ 地域別補正";
+      eraNote.textContent="南北アメリカ・アフリカは現地勢力と植民地の概略を合成";
     }
     eraNote.title=eraNote.textContent;
 

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","history"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","transition","history"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {
@@ -144,5 +144,31 @@ if (process.argv[2]) {
       assert.deepEqual(names(base,11.58,48.14),["バイエルン王国"]);
     }
   }
+  const transitionPoints=[
+    [-149.9,61.2,"Alaska"],[-100,50,"Canada"],[-100,39,"United States of America"],[-99,19.4,"Mexico"],
+    [-82.36,23.12,"Cuba"],[-66.1,18.4,"Puerto Rico"],[-43,72,"Greenland"],[-64.94,18.36,"United States Virgin Islands"],
+    [-55,-12,"Brazil"],[-60,-34,"Argentina"],[-69,-49,"Argentina"],[-70,-24,"Chile"],[-75,-8,"Peru"],
+    [-79.52,8.98,"Colombia"],[-58.2,6.7,"Guyana"],[-55.2,5.8,"Surinam"],[-52.3,4.9,"French Guyana"],
+    [5.62,6.34,"Kingdom of Benin"],[5.24,13.06,"Sokoto Caliphate"],[8.99,13.81,"Sultanate of Damagaram"],
+    [-1.62,6.69,"Asante"],[32.58,.31,"Buganda"],[15.31,-4.32,"Congo, Democratic Republic of (Zaire)"],
+    [15.26,-4.26,"Congo"],[17,-22,"Namibia"],[31.24,30.05,"Egypt"],[18.45,-33.9,"Cape Colony"],
+    [28.04,-26.2,"Transvaal"],[2.1,7.18,"Dahomey"],[9.7,4.05,"Kamerun"],[-16.5,13.4,"Gambia"],
+    [3.39,6.45,"Lagos"],[-.19,5.57,"Ghana"],[38.74,9,"Ethiopia"],[47.5,-18.9,"Madagascar (Malagasy)"]
+  ];
+  for(const year of [1885,1886]){
+    const features=year===1886?HistoryMap.modern(year,CSHAPES_FEATURES,true).features:
+      [...HistoryMap.historical(cache.get("world_1880.geojson"),year,1880).features.filter(f=>f.properties.atlas),
+       ...HistoryMap.overlays(year,true,PUPPET_STATES)];
+    for(const [x,z,n] of transitionPoints){
+      const expected=year===1885 && n==="Egypt"?"エジプト副王領（イギリス占領下）":n;
+      assert.deepEqual(names(features,x,z),[expected],year+" "+n);
+    }
+  }
+  const regions1895=HistoryMap.modern(1895,CSHAPES_FEATURES,true).features;
+  assert.deepEqual(names(regions1895,5.62,6.34),["Kingdom of Benin"]);
+  assert.deepEqual(names(regions1895,2.1,7.18),["Benin"]);
+  assert.match(applyCustomOverrides("Benin","Benin",1895).jp,/ダホメ/);
+  assert.match(applyCustomOverrides("Kingdom of Benin","",1895).jp,/ナイジェリア/);
+  console.log("1885・1886年の35地点と1895年の両ベニンを確認。");
   console.log("19世紀の基図と日中の補正領域の検査に合格。");
 }
