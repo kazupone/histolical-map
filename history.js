@@ -110,7 +110,45 @@ window.HistoryMap = (() => {
     }
     return {type:"FeatureCollection",features};
   }
+  function americas(base,y,source) {
+    const {pool,stages}=window.AMERICAS;
+    const stage=stages.findLast(s=>s.source===source && s.start<=y);
+    const mexico=y<1535?"スペイン支配下のメキシコ":"ヌエバ・エスパーニャ副王領（スペイン領メキシコ）";
+    const peru=y<1542?"スペイン征服期のペルー":"ペルー副王領（スペイン領）";
+    const entries={
+      teno:["テノチティトラン","Aztec Empire","三都市同盟の結成前。メシカの都市を中心とした範囲。"],
+      aztec:["アステカ帝国（三都市同盟）","Aztec Empire","1428年にテノチティトラン、テスココ、トラコパンが結んだ同盟。貢納を受けた地域を含む。1521年にテノチティトランが陥落。"],
+      tlax:["トラスカラ","Tlaxcala","アステカの支配を免れ、1519年にスペイン勢力と同盟。"],
+      cusco:["クスコ王国（初期インカ）","Inca Empire","帝国の拡大に先立つクスコ盆地の中心域。"],
+      inca:["インカ帝国","Inca Empire","1438年ごろからクスコを中心に拡大。1470年ごろチムーの都チャン・チャンを征服。"],
+      chimu:["チムー王国（アンデス）","Chimú Empire","ペルー北海岸の王国。1470年ごろインカに征服された。"],
+      refuge:["新インカ国家（ビルカバンバ）","Inca Empire","クスコ陥落後も山地で抵抗を続けた勢力。1572年に滅亡。"],
+      mexico:[mexico,"Spain","1521年の首都陥落から征服が進み、1535年に副王領が成立。先住民の自治地域を含む。"],
+      peru:[peru,"Spain","1530年代にスペインの征服が進み、1542年に副王領が成立。行政上の範囲と実際の支配には差がある。"]
+    };
+    const make=(k,g)=>{const [name,key,note]=entries[k];return feature(name,g,key,note+" 境界は推定を含む概略。");};
+    const features=[];
+    for(let f of base.features){
+      const n=f.properties.NAME;
+      if(stage){
+        let p=f.geometry.coordinates;
+        while(Array.isArray(p[0]))p=p[0];
+        const key=(n||"")+"@"+p.slice(0,2).map(v=>v.toFixed(5)).join(",");
+        if(Object.hasOwn(stage.cuts,key)){
+          const id=stage.cuts[key];
+          if(id==null)continue;
+          f={...f,geometry:pool[id]};
+        }
+      }
+      if(n==="Viceroyalty of New Spain" && y<1821)f=make("mexico",f.geometry);
+      if(n==="Viceroyalty of Peru" && y<1819)f=make("peru",f.geometry);
+      features.push(f);
+    }
+    if(stage)for(const [k,id] of Object.entries(stage.areas))features.push(make(k,pool[id]));
+    return {...base,features};
+  }
   function historical(base,y,source) {
+    if(y>=1400 && y<1821)base=americas(base,y,source);
     if(y>=-509 && y<=-28)base=mediterranean(base,y,source);
     const features=[], seen=new Set();
     const europe=y>=1816 && y<=1885;
@@ -165,8 +203,14 @@ window.HistoryMap = (() => {
         seen.add(n);
         continue;
       }
-      if(source===1815 && y>=1823 && n==="Viceroyalty of New Spain"){
-        add(y<1836?"mex":"mexNoTx","メキシコ","Mexico");
+      if(source===1815 && y>=1821 && n==="Viceroyalty of New Spain"){
+        add(y<1836?"mex":"mexNoTx",y<1823?"メキシコ第一帝国":"メキシコ","Mexico");
+        if(y<1823){
+          for(const key of ["Guatemala","Honduras","Nicaragua","Costa Rica"])
+            add(key,y===1821?"中央アメリカ（独立直後）":"メキシコ第一帝国",y===1821?"Central America":"Mexico");
+          add("El Salvador",y===1821?"中央アメリカ（独立直後）":"サンサルバドル（編入抵抗地域・概略）",y===1821?"Central America":"El Salvador");
+          continue;
+        }
         if(y>=1836)add("texas",y<1846?"テキサス共和国":"アメリカ合衆国",y<1846?"Texas":"United States");
         for(const [key,jp] of Object.entries({Guatemala:"グアテマラ",Honduras:"ホンジュラス","El Salvador":"エルサルバドル",Nicaragua:"ニカラグア","Costa Rica":"コスタリカ"}))
           add(key,y<1839?"中央アメリカ連邦":jp,y<1839?"Central America":key);

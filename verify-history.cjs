@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","history"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","history"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {
@@ -88,6 +88,29 @@ if (process.argv[2]) {
       assert.deepEqual(names(features,31.24,30.04),["Ptolemaic Kingdom"]);
     } else assert.match(pella[0],/後継者/);
   }
+  // 中米・アンデス。操作可能な全時点に加え、政権交代の境目も検査する。
+  const dates=new Set([1427,1428,1437,1438,1469,1470,1521,1534,1535,1537,1542,1572]);
+  for(let y=1400;y<=1823;y+=y<1800?10:1)dates.add(y);
+  for(const y of dates){
+    const snap=HistoryMap.snapshot(y,list);
+    if(!cache.has(snap.file))cache.set(snap.file,JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    const features=HistoryMap.historical(cache.get(snap.file),y,snap.year).features;
+    function check(x,z,pattern){
+      const hits=names(features,x,z);
+      assert.equal(hits.length,1,y+" "+x+" "+hits);
+      assert.match(hits[0],pattern,y+" "+x+" "+hits);
+    }
+    check(-99.13,19.43,y<1428?/テノチティトラン/:y<1521?/アステカ/:y<1535?/スペイン支配/:y<1821?/ヌエバ/:y<1823?/メキシコ第一帝国/:/^メキシコ$/);
+    check(-71.97,-13.52,y<1438?/クスコ王国/:y<1534?/インカ帝国/:y<1542?/征服期/:y<1822?/ペルー副王領/:/^ペルー$/);
+    if(y<1521)check(-98.24,19.32,/トラスカラ/);
+    if(y<1534)check(-79.08,-8.1,y<1470?/Chimú|チムー/:/インカ/);
+    if(y>=1537 && y<=1580)check(-73.21,-13.12,y<1572?/新インカ/:/ペルー副王領/);
+    if(y===1822){
+      check(-90.51,14.63,/メキシコ第一帝国/);
+      check(-89.19,13.69,/サンサルバドル/);
+    }
+  }
+  console.log("1400〜1823年のメキシコ・アンデスの検査に合格。");
   for (let year=1800;year<=1885;year++) {
     const snap=HistoryMap.snapshot(year,list);
     if (!cache.has(snap.file)) cache.set(snap.file, JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
