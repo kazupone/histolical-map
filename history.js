@@ -110,6 +110,51 @@ window.HistoryMap = (() => {
     }
     return {type:"FeatureCollection",features};
   }
+  // 同名の土地を区別するため、輪郭の始点も含めて生成済みの差分を参照。
+  function clipRegion(f,stage,pool) {
+    if(!stage)return f;
+    let p=f.geometry.coordinates;
+    while(Array.isArray(p[0]))p=p[0];
+    const key=(f.properties.NAME||"")+"@"+p.slice(0,2).map(v=>v.toFixed(5)).join(",");
+    if(!Object.hasOwn(stage.cuts,key))return f;
+    const id=stage.cuts[key];
+    return id==null?null:{...f,geometry:pool[id]};
+  }
+
+  function sahel(base,y,source) {
+    const {pool,stages}=window.SAHEL;
+    const stage=stages.findLast(s=>s.source===source && s.start<=y);
+    const entries={
+      ghana:["ガーナ王国（ワガドゥ）","Wagadu","現在のモーリタニア南東部とマリ西部に栄えた交易国家。現在のガーナ共和国とは位置が異なる。成立年代と衰退の過程には諸説がある。"],
+      soso:["ガーナ旧領（ソソ王国の台頭期）","Soso","ガーナ王国の衰退後にソソが台頭。1235年ごろスンジャタに敗れ、1240年ごろ旧都がマリの支配下に入った。"],
+      manding:["マンディング地方の諸勢力","Manding","ニジェール川上流域の諸勢力。単一の統一国家を示すものではない。"],
+      mali:["マリ帝国","Mali Empire","1235年ごろスンジャタが建国。マンサ・ムーサの時代にガオとトンブクトゥまで勢力を伸ばした。"],
+      late:["マリ帝国（縮小期）","Mali Empire","ソンガイの拡大後も南西部で存続。分裂の時期と領域には諸説がある。"],
+      gao:[y>=1464?"ソンガイ帝国":"ガオ王国（ソンガイ）","Songhai","ガオを中心とした勢力。1325年ごろマリの支配下に入り、1400年ごろには再び自立が進んだ。"],
+      tuareg:["トンブクトゥ（トゥアレグ勢力圏）","Tuareg",y<1325?"トゥアレグによる創建の伝承がある交易地。":y<1468?"1433〜34年ごろマリから支配を奪い、1468年にソンガイが占領。":"1737年のトヤの戦い以後に強まったトゥアレグの影響を示す。アルマの統治機構も残った。"],
+      jenne:["ジェンネ（交易都市）","Jenne","内陸デルタの交易都市。独立性の程度は不明。1470年代初めにソンガイが攻略。"],
+      song:["ソンガイ帝国","Songhai","スンニ・アリが1468年にトンブクトゥ、1470年代初めにジェンネを攻略。1591年にモロッコ軍の侵攻で崩壊。"],
+      pasha:["トンブクトゥ（モロッコ支配期）","Morocco","1591年の侵攻後に成立した軍政。ニジェール川沿いの主要拠点を示す。"],
+      arma:["トンブクトゥ政庁（アルマ）","Arma","モロッコ軍に由来するアルマが統治。17世紀初めから現地での自立が進んだ。"],
+      delta:["ジェンネ（内陸デルタ）","Jenne","セグーとマシナの勢力が交代した時期。交易都市の位置を示す。"],
+      middle:["ガオ周辺（ニジェール川中流の諸勢力）","Middle Niger","アルマと周辺勢力の影響が交錯した地域。単一政権の領土を示さない。"],
+      dendi:["デンディ王国（ソンガイ後継国）","Dendi","モロッコの侵攻後、アスキア王家の一部がニジェール川下流方面で支配を続けた。"]
+    };
+    const make=(k,g)=>{const [name,key,note]=entries[k];return feature(name,g,key,note+" 境界は推定を含む勢力圏。");};
+    const features=[];
+    for(const original of base.features){
+      const f=clipRegion(original,stage,pool);
+      if(!f)continue;
+      const n=f.properties.NAME;
+      if(y<300 && n==="Empire of Ghana")continue;
+      if(y<1240 && (n==="Empire of Ghana" || n==="Ghana"))features.push(make("ghana",f.geometry));
+      else if(n==="Segu")features.push(feature(y<1712?"セグー周辺（バンバラ）":"セグー王国（バンバラ）",f.geometry,"Segu","ニジェール川中流域で台頭した勢力。領域は概略。"));
+      else features.push(f);
+    }
+    if(stage)for(const [k,id] of Object.entries(stage.areas))features.push(make(k,pool[id]));
+    return {...base,features};
+  }
+
   function americas(base,y,source) {
     const {pool,stages}=window.AMERICAS;
     const stage=stages.findLast(s=>s.source===source && s.start<=y);
@@ -130,16 +175,8 @@ window.HistoryMap = (() => {
     const features=[];
     for(let f of base.features){
       const n=f.properties.NAME;
-      if(stage){
-        let p=f.geometry.coordinates;
-        while(Array.isArray(p[0]))p=p[0];
-        const key=(n||"")+"@"+p.slice(0,2).map(v=>v.toFixed(5)).join(",");
-        if(Object.hasOwn(stage.cuts,key)){
-          const id=stage.cuts[key];
-          if(id==null)continue;
-          f={...f,geometry:pool[id]};
-        }
-      }
+      f=clipRegion(f,stage,pool);
+      if(!f)continue;
       if(n==="Viceroyalty of New Spain" && y<1821)f=make("mexico",f.geometry);
       if(n==="Viceroyalty of Peru" && y<1819)f=make("peru",f.geometry);
       features.push(f);
@@ -148,6 +185,7 @@ window.HistoryMap = (() => {
     return {...base,features};
   }
   function historical(base,y,source) {
+    if(y>=251 && y<=1825)base=sahel(base,y,source);
     if(y>=1400 && y<1821)base=americas(base,y,source);
     if(y>=-509 && y<=-28)base=mediterranean(base,y,source);
     const features=[], seen=new Set();

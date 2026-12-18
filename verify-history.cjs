@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","history"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","history"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {
@@ -88,6 +88,25 @@ if (process.argv[2]) {
       assert.deepEqual(names(features,31.24,30.04),["Ptolemaic Kingdom"]);
     } else assert.match(pella[0],/後継者/);
   }
+  const sahelDates=new Set([1235,1324,1325,1433,1434,1464,1467,1468,1472,1591,1613,1737]);
+  for(let y=300;y<=1825;y+=y<1800?10:1)sahelDates.add(y);
+  for(const y of sahelDates){
+    const snap=HistoryMap.snapshot(y,list);
+    if(!cache.has(snap.file))cache.set(snap.file,JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    const features=HistoryMap.historical(cache.get(snap.file),y,snap.year).features;
+    function check(x,z,pattern){
+      const hits=names(features,x,z);
+      assert.equal(hits.length,1,y+" "+x+" "+hits);
+      assert.match(hits[0],pattern,y+" "+x+" "+hits);
+    }
+    if(y<1472)check(-7.97,15.76,y<1200?/ガーナ王国/:y<1240?/ソソ/:/マリ帝国/);
+    if(y>=800)check(-.05,16.27,y<1325?/ガオ王国/:y<1400?/マリ帝国/:y<1464?/ガオ王国/:y<1591?/ソンガイ帝国/:y<1613?/モロッコ/:y<1737?/アルマ/:/ガオ周辺/);
+    if(y>=1100)check(-3.01,16.77,y<1325?/トゥアレグ/:y<1434?/マリ帝国/:y<1468?/トゥアレグ/:y<1591?/ソンガイ帝国/:y<1613?/モロッコ/:y<1737?/アルマ/:/トゥアレグ/);
+    if(y>=1240)check(-4.55,13.9,y<1472?/ジェンネ/:y<1591?/ソンガイ帝国/:y<1613?/モロッコ/:y<1708?/アルマ/:y<1815?/セグー/:/ジェンネ/);
+    if(y>=1591)check(1.4,14.2,/デンディ/);
+    if(y>=1240 && y<=1670)check(-8.31,11.37,/マリ帝国/);
+  }
+  console.log("西アフリカの主要地点の検査に合格",sahelDates.size);
   // 中米・アンデス。操作可能な全時点に加え、政権交代の境目も検査する。
   const dates=new Set([1427,1428,1437,1438,1469,1470,1521,1534,1535,1537,1542,1572]);
   for(let y=1400;y<=1823;y+=y<1800?10:1)dates.add(y);
