@@ -118,9 +118,25 @@ window.HistoryMap = (() => {
     }
     return features;
   }
+  // Match a source contour by polygon count and initial vertices. Append only
+  // the land missing from that contour, keeping the owner's label and color.
+  function shores(base,y){
+    if(y<1200)return base;
+    const {patches,pool}=window.SHORES;
+    return {...base,features:base.features.map(f=>{
+      const g=f.geometry;
+      const polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;
+      const r=polys[0]?.[0];
+      if(!r?.[1])return f;
+      const key=[polys.length,r.length,...r.slice(0,2).flat().map(v=>Math.round(v*10000))].join(",");
+      const id=patches[key];
+      return id==null?f:{...f,geometry:{type:"MultiPolygon",coordinates:polys.concat(pool[id].coordinates)}};
+    })};
+  }
   function modern(y,all,war) {
     const base=cshapes(y,all,war);
-    return {...base,features:transition(base.features,y)};
+    const result={...base,features:transition(base.features,y)};
+    return shores(y<=1992 ? eastAfrica(result,y,null) : result,y);
   }
   function cshapes(y,all,war) {
     if(y>=2021){
@@ -234,9 +250,53 @@ window.HistoryMap = (() => {
     if(stage)for(const [k,id] of Object.entries(stage.areas))features.push(make(k,pool[id]));
     return {...base,features};
   }
+  function eastAfrica(base,y,source) {
+    const {stages,pool,zones}=window.EAST_AFRICA;
+    const stage=stages.find(s=>s.source===source);
+    const features=[];
+    const add=(key,name,subject,desc)=>features.push(feature(name,pool[stage?.areas[key]??zones[key]],subject,desc));
+    const federal=y>=1953 && y<=1962;
+    const provisional=y===1991 || y===1992;
+    for(const original of base.features){
+      const f=clipRegion(original,stage,pool);
+      if(!f)continue;
+      const n=f.properties.NAME;
+      if(n==="Ethiopia" && (federal || provisional)){
+        features.push({...f,geometry:pool[zones[federal?"federalRest":"rest"]]});
+      }else if(n==="Islamic city-states" && stage){
+        features.push(feature("スワヒリ海岸の交易都市群",f.geometry,"Swahili coast","インド洋交易に参加した諸都市。沿岸一帯が単一の国家だったことを示さない。"));
+      }else if(n==="Zanzibar" && y<1856){
+        features.push(feature("スワヒリ海岸の港市圏",f.geometry,"Swahili coast","オマーンとの交易や支配関係を含む沿岸の概略。個々の都市の帰属には時期による差がある。"));
+      }else if(n==="Sultanate of Zanzibar" && y<1856){
+        features.push(feature("オマーン勢力圏（東アフリカ沿岸）",f.geometry,"Oman","ザンジバルと対岸の交易拠点を結ぶ勢力圏の概略。"));
+      }else features.push(f);
+    }
+    if(stage?.areas.high!=null){
+      if(y<1100)add("high","エチオピア北部高原（アクスム衰退後）","Ethiopian highlands","高原の中心域のみ。王朝交代の時期は不確か。");
+      else if(y<1270)add("high","ザグウェ朝エチオピア","Zagwe","ロハ（現在のラリベラ）を中心とした高原の概略。成立年は諸説がある。");
+      else add("high","エチオピア帝国（ソロモン朝）","Ethiopia","1270年に成立。北部高原を含む勢力圏の概略。");
+    }
+    if(y>=1504 && y<=1820)add("nile","フンジ・スルタン国（センナール）","Funj","青ナイル流域を中心に栄えた王国。境界は周辺の従属地域を含む概略。");
+    if((y>=1821 && y<1848) || (y>=1878 && y<=1884))
+      add("nile","エジプト支配下のスーダン","Egypt","エジプト軍の征服後。ナイル流域を中心にした推定範囲。");
+    if(y>=1885 && y<=1898)add("nile","マフディー国家（スーダン）","Mahdiyya","1885年にハルツームを攻略。オムドゥルマンを中心とした中核域の概略。1898年は9月2日の敗北直前。");
+    if(y>=1848 && y<=1886){
+      const egypt=y>=1875 && y<1885;
+      add("harar",egypt?"ハラール（エジプト占領下）":"ハラール首長国",egypt?"Egypt":"Harar","都市周辺のみの推定。1875〜1885年のエジプト占領を経て1887年にメネリクが征服。");
+    }else if(y>=1887 && y<1897)add("harar","エチオピア支配下のハラール","Ethiopia","1887年にメネリクが征服。都市周辺の推定範囲。");
+    if(y>=1200 && y<1890){
+      if(y<1700)add("islands","ザンジバル諸島（スワヒリ交易圏）","Swahili coast","交易圏を示す。各時代の宗主権は一様ではない。");
+      else if(y<1856)add("islands","ザンジバル（オマーン勢力圏）","Oman","インド洋交易の拠点。1856年の継承を機にオマーンと分離。");
+      else add("islands","ザンジバル・スルタン国","Zanzibar","1856年に統治が分かれ、1861年に分離が確定。1890年にイギリス保護領となった。");
+    }
+    if(federal)add("federal","エリトリア（エチオピアとの連邦）","Ethiopia","1952年9月15日に連邦成立。1962年11月に自治を廃止。9月1日時点の概略。");
+    if(provisional)add("provisional","エリトリア（暫定政府）","Eritrea","1991年に暫定政府成立。1993年に独立。独立時の輪郭を使った実効支配の概略。");
+    return {...base,features};
+  }
   function historical(base,y,source) {
     if(y>=251 && y<=1825)base=sahel(base,y,source);
     if(y>=1400 && y<1821)base=americas(base,y,source);
+    if(y>=951)base=eastAfrica(base,y,source);
     if(y>=-509 && y<=-28)base=mediterranean(base,y,source);
     const features=[], seen=new Set();
     const europe=y>=1816 && y<=1885;
@@ -281,6 +341,15 @@ window.HistoryMap = (() => {
             feature("北インド諸地域（境界未確定）",regions.rest1800,"India regional","元図はブンデールカンドの範囲を過大に描くため、単一国家への帰属は未確定。"));
         }
         seen.add(n);
+        continue;
+      }
+      // In 1815 the Cape is misnamed, while the islands only have a SUBJECTO.
+      if(source===1815 && n==="Dutch East Indies" && f.geometry.coordinates[0][0][0][0]<40){
+        features.push(feature("ケープ植民地（英領）",f.geometry,"United Kingdom","1806年にイギリスが再占領。"));
+        continue;
+      }
+      if(source===1815 && !n && f.properties.SUBJECTO==="Dutch East Indies"){
+        features.push(feature("オランダ領東インド",f.geometry,"Netherlands","近接年代の概略。各島の実効支配には差がある。"));
         continue;
       }
       if(source===1880 && n==="United States of America" && y<1867){
@@ -336,7 +405,24 @@ window.HistoryMap = (() => {
       if(from<=y && y<=to && !(n==="Tunisia" && y>=1878)) features.push(feature(europeName(n,y),g,n==="Frankfurt"?"Free City Main":n==="Germany" && y<1867?"Prussia":n,
         "ETH CShapes-Europe。欧州部分の年別復元。小国や従属領は一部統合。",cap));
     }
-    return {type:"FeatureCollection",features:transition(features,y)};
+    const result=shores({type:"FeatureCollection",features:transition(features,y)},y);
+    if(y>=1811 && y<=1815){
+      // Java and unrelated islands share one MultiPolygon. Split after coastline fixes.
+      result.features=result.features.flatMap(f=>{
+        if(!["Dutch East Indies","オランダ領東インド"].includes(f.properties.NAME))return [f];
+        const java=[],others=[];
+        for(const poly of f.geometry.coordinates){
+          const isJava=poly[0].every(([x,z])=>x>104 && x<115 && z< -5.6 && z> -9) &&
+                       poly[0].some(([x])=>x<112);
+          (isJava?java:others).push(poly);
+        }
+        const split=[];
+        if(java.length)split.push(feature("イギリス占領下のジャワ",{type:"MultiPolygon",coordinates:java},"United Kingdom","1811年から1816年までイギリスが占領。"));
+        if(others.length)split.push(feature("東インド諸島（統治移行期）",{type:"MultiPolygon",coordinates:others},"East Indies","各島の実効支配は一様ではない。"));
+        return split;
+      });
+    }
+    return result;
   }
   function overlays(y,war,items) {
     const result=[];

@@ -226,6 +226,15 @@ window.YEARLY_NAME_RULES = [
 window.TERRITORY_REASSIGN_RULES = [
   // 9月1日時点の政体と植民地。現在の国名で登録された古い区域を区別。
   ...[
+    ["New Amsterdam",1664,1672,"イングランド領ニューヨーク","United Kingdom"],
+    ["New Amsterdam",1673,1673,"オランダ領ニューオラニエ","Netherlands"],
+    ["New Amsterdam",1674,1707,"イングランド領ニューヨーク","United Kingdom"],
+    ["Cape Colony",1652,1794,"ケープ植民地（オランダ東インド会社）","Netherlands"],
+    ["Cape Colony",1795,1802,"ケープ植民地（イギリス占領期）","United Kingdom"],
+    ["Cape Colony",1803,1805,"ケープ植民地（バタヴィア共和国）","Netherlands"],
+    ["Cape Colony",1806,1879,"ケープ植民地（英領）","United Kingdom"],
+    ["Eritrea",1941,1952,"エリトリア（イギリス軍政下）","United Kingdom"],
+    ["Zanzibar",1963,1963,"イギリス保護領ザンジバル","United Kingdom"],
     ["Kingdom of Benin",1880,1896,"ベニン王国（現ナイジェリア南部）","Kingdom of Benin"],
     ["Arabia",1848,1915,"アラビア半島内陸の諸勢力","Arabian interior"],
     ["United Arab Emirates",1892,1971,"休戦諸国（イギリス保護下）","United Kingdom"],

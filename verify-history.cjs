@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","transition","history"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","transition","east-africa","shores","history","polity"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {
@@ -40,6 +40,11 @@ console.log("1886〜2019年の同名重複なし。近現代の検査地点も�
 if (process.argv[2]) {
   const cache=new Map();
   const list=MAP_SNAPSHOTS.filter(t=>t.year<1886);
+  require("./verify-places.cjs")(year=>{
+    const snap=HistoryMap.snapshot(year,list);
+    if(!cache.has(snap.file))cache.set(snap.file,JSON.parse(fs.readFileSync(path.join(process.argv[2],snap.file),"utf8")));
+    return HistoryMap.historical(cache.get(snap.file),year,snap.year);
+  },contains);
   const rome="共和政ローマ", carthage="カルタゴ";
   for(let b=509;b>=27;b--){
     const snap=HistoryMap.snapshot(-b,list);
