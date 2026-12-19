@@ -527,22 +527,147 @@
   let currentDisplayNameColorKey = new Map();
 
   // 国家ではなく「民族・文化圏」かどうかを名前ベースで厳密判定（BORDERPRECISION=1の国家を薄くしない！）
-  function isEthnicOrCultureOnly(rawName, displayName) {
-    const jp = String(displayName || "");
-    const en = String(rawName || "").toLowerCase();
-    if (/インダス文明|オルメカ文明|ミノア文明|縄文文化|弥生文化|続縄文/.test(jp)) return true;
-    // 明確な国家・政権キーワードがあれば必ず「国家（濃い色＋実線）」扱い
-    if (/(帝国|王国|王朝|共和国|ハン国|カリフ国|スルタン国|公国|幕府|連邦|政府|政権|軍閥|合衆国|日本|中華|清|明|元|宋|唐|隋|晋|漢|秦|領|植民地|保護領|自治領|国$)/.test(jp)) {
-      return false;
+  let mode = "state";
+  const themeNote = document.getElementById("theme-note");
+  const modes = {state:"国家・王朝", people:"民族・文化圏", faith:"宗教・聖地"};
+  function resetDetails(){
+    detailBadge.textContent=modes[mode];
+    detailTitle.textContent="地図か検索結果から選択";
+    detailSub.textContent=formatYear(currentYear);
+    detailDesc.textContent=mode==="state"?"国や王朝を選ぶと詳しい情報を表示します。":themeNote.textContent;
+    detailProps.replaceChildren();
+    detailLinks.replaceChildren();
+  }
+  document.querySelectorAll(".theme-switch button").forEach(button=>{
+    button.addEventListener("click",()=>{
+      if(button.dataset.mode===mode)return;
+      mode=button.dataset.mode;
+      document.body.classList.toggle("thematic",mode!=="state");
+      document.querySelectorAll(".theme-switch button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+      politySearch.placeholder=modes[mode]+"を検索、または年号を入力";
+      document.querySelector(".gmap-dropdown-header span").textContent=modes[mode]+"一覧";
+      politySearch.value="";
+      searchDropdownEl.classList.add("hidden");
+      sidePanelEl.classList.add("hidden");
+      themeNote.hidden=mode==="state";
+      themeNote.replaceChildren();
+      for(const layer of [geoJsonLayer,puppetLayer])if(layer)map.removeLayer(layer);
+      geoJsonLayer=puppetLayer=selectedLayer=null;
+      cityLayer.clearLayers();
+      currentPolities=[];
+      renderPolityList();
+      loadedSourceKey=null;
+      resetDetails();
+      setYear(currentYear,true);
+    });
+  });
+
+  function historicalGroups(data,base){
+    const groups=[];
+    for(const f of data.features){
+      const p=f.properties;
+      if(!shouldDisplayFeature(p,currentYear))continue;
+      const raw=p.NAME||"";
+      const {displayName:name,desc}=resolvePolityInfo(raw,p.SUBJECTO||"",currentYear);
+      if(AtlasThemes.community(name))groups.push({geometry:f.geometry,name,raw,desc:p.desc||desc,tag:"文化・居住域"});
     }
-    if (/(empire|kingdom|dynasty|republic|khanate|caliphate|sultanate|duchy|shogunate|federation|colony|protectorate|dominion|state of )/i.test(en)) {
-      return false;
+    // Restore named peoples filtered out by the political map, without borrowing its territorial edits.
+    const covered=new Set(groups.map(g=>g.raw));
+    for(const f of base.features){
+      const p=f.properties,raw=p.NAME;
+      if(!raw||covered.has(raw)||!f.geometry)continue;
+      const resolved=resolvePolityInfo(raw,p.SUBJECTO||"",currentYear);
+      const name=AtlasThemes.historicName(raw,resolved.displayName);
+      if(name)groups.push({geometry:f.geometry,name,raw,tag:"文化・居住域",url:"https://github.com/aourednik/historical-basemaps"});
     }
-    // 民族・文化圏キーワードに一致する場合のみ「民族・文化圏（薄い色＋点線）」扱い
-    if (/(文化圏|文化|民族|人$|族$|圏$|蝦夷|隼人|アイヌモシリ|蝦夷地)/.test(jp)) {
-      return true;
+    for(const f of HistoryMap.overlays(currentYear,true,window.PUPPET_STATES)){
+      const p=f.properties;
+      if(AtlasThemes.community(p.name,p.kind))groups.push({geometry:f.geometry,name:p.name,raw:p.en,desc:p.desc,tag:"文化・居住域"});
     }
-    return false;
+    return groups;
+  }
+  function themeStyle(f){
+    const r=f.properties,point=f.geometry.type==="Point";
+    return {fillColor:r.color,weight:point?2:1,color:point?"#fff":"#fff9",
+      dashArray:mode==="people"&&!point?"4 3":null,
+      fillOpacity:point?Math.min(1,fillOpacity+.36):mode==="people"?fillOpacity*(r.wide ? .45 : .72):fillOpacity};
+  }
+  function renderTheme(extra=[]){
+    if(geoJsonLayer)map.removeLayer(geoJsonLayer);
+    selectedLayer=null;
+    const rows=[...extra,...AtlasThemes.records(mode,currentYear)];
+    const people=mode==="people", stats=!people&&currentYear>=2010;
+    snapshotChip.textContent=people?(currentYear>=1946?"GeoEPR "+Math.min(currentYear,2021):"文化・居住域"):
+      stats?"Pew "+(currentYear>=2020?2020:2010):"宗教関連地";
+    eraNote.textContent=people?"居住域・関連地点の例":stats?"人口割合の上位2区分":"聖地・祭祀遺跡の例";
+    eraNote.title=eraNote.textContent;
+    themeNote.textContent=people?(currentYear>=1946?"集団の分布例（言語・宗教も含む）":"民族・文化圏の例")+"｜点は関連地。空白は未収録。":
+      stats?"色は最多の区分。選択で上位2区分を表示。":"点は聖地・遺跡の例。信徒の分布は未収録。";
+    if(people&&currentYear>1900&&currentYear<1946)themeNote.textContent="この年代は関連地点のみ。居住域は未収録。";
+    else if(people&&currentYear>=1880&&currentYear<=1900)themeNote.textContent="居住域は近い時期の推定。点は関連地。";
+    if(!people){
+      themeNote.append(document.createElement("br"));
+      for(const [label,color] of new Map(rows.map(r=>[r.tag,r.color]))){
+        const item=document.createElement("span"),dot=document.createElement("i");
+        dot.style.background=color;
+        item.append(dot,label);
+        themeNote.append(item);
+      }
+    }
+    resetDetails();
+    const list=new Map();
+    rows.sort((a,b)=>Number(a.geometry.type==="Point")-Number(b.geometry.type==="Point")||Number(!!b.wide)-Number(!!a.wide));
+    const features=rows.map(r=>{
+      r.color ||= MAP_PALETTE[hashPaletteIndex(r.raw||r.name)];
+      return {type:"Feature",geometry:r.geometry,properties:r};
+    });
+    geoJsonLayer=L.geoJSON(features,{
+      style:themeStyle,
+      pointToLayer:(_,ll)=>L.circleMarker(ll,{radius:8}),
+      onEachFeature:(f,layer)=>{
+        const r=f.properties,key=r.name+" / "+r.tag;
+        if(!list.has(key))list.set(key,{key,displayName:r.name,rawName:r.raw||r.name,partOf:r.tag,
+          color:r.color,layers:[],theme:r});
+        const item=list.get(key);
+        item.layers.push(layer);
+        if(!isTouchOnly)layer.bindTooltip(key,{sticky:true,className:"polity-tooltip"});
+        layer.on("click",e=>selectPolity(item,layer,false,e.latlng));
+      }
+    }).addTo(map);
+    currentPolities=[...list.values()].sort((a,b)=>a.displayName.localeCompare(b.displayName,"ja"));
+    polityCountChip.textContent=currentPolities.length+"件";
+    renderPolityList();
+  }
+  function themeDetails(item,layer,location){
+    const r=item.theme;
+    detailBadge.textContent=modes[mode]+" ｜ "+r.tag;
+    detailTitle.textContent=item.displayName;
+    detailSub.textContent=[formatYear(currentYear),r.raw].filter(Boolean).join(" ・ ");
+    detailProps.replaceChildren();
+    detailDesc.textContent=r.desc||"文化・居住域の概略。範囲には推定を含みます。";
+    detailLinks.replaceChildren();
+    if(r.url){
+      const link=document.createElement("a");
+      link.href=r.url;
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.className="wiki-link";
+      link.textContent="出典を開く";
+      detailLinks.append(link);
+    }
+    const ll=layer.getLatLng?.()||location;
+    if(ll)for(const other of currentPolities){
+      if(other===item)continue;
+      const match=other.layers.find(l=>(!l.getBounds||l.getBounds().contains(ll))&&AtlasThemes.contains(l.feature.geometry,ll));
+      if(!match)continue;
+      const btn=document.createElement("button");
+      btn.className="wiki-link";
+      btn.textContent="同じ地点 ｜ "+other.key;
+      btn.onclick=()=>selectPolity(other,match,false,ll);
+      detailLinks.append(btn);
+    }
+    sidePanelEl.classList.remove("hidden");
+    searchDropdownEl.classList.add("hidden");
   }
 
   function getFeatureStyle(feature) {
@@ -560,14 +685,14 @@
 
     const resolved = resolvePolityInfo(rawName, (p.SUBJECTO || "").trim(), currentYear);
     const colorKey = currentDisplayNameColorKey.get(resolved.displayName) || resolved.effectiveSubject || rawName;
-    const isEthnic = isEthnicOrCultureOnly(rawName, resolved.displayName);
+
 
     return {
       fillColor: getAssignedColor(colorKey),
-      fillOpacity: isEthnic ? Math.max(0.11, fillOpacity * 0.32) : fillOpacity,
-      color: isEthnic ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 245, 215, 0.72)",
-      weight: isEthnic ? 0.85 : 1.3,
-      dashArray: isEthnic ? "4 4" : null
+      fillOpacity: fillOpacity,
+      color: "rgba(255, 245, 215, 0.72)",
+      weight: 1.3,
+      dashArray: null
     };
   }
 
@@ -603,11 +728,12 @@
     selectedLayer = null;
 
     const filteredFeatures = (geojson.features || []).filter((f) =>
-      shouldDisplayFeature(f.properties || {}, regionalYear(currentYear))
+      shouldDisplayFeature(f.properties || {}, regionalYear(currentYear)) &&
+      !AtlasThemes.community(resolvePolityInfo(f.properties.NAME||"",f.properties.SUBJECTO||"",currentYear).displayName)
     );
     const filteredGeoJson = { type: "FeatureCollection", features: filteredFeatures };
 
-    const activePuppetFeatures = getActivePuppetFeatures(currentYear);
+    const activePuppetFeatures = getActivePuppetFeatures(currentYear).filter(({properties:p})=>!AtlasThemes.community(p.name,p.kind));
     // 同じ国・支配勢力に属する全ポリゴンで最大BORDERPRECISIONを共有（片側だけ薄く点線になる問題を完全防止）
     currentGroupMaxPrecision = new Map();
     // 同じ日本語名になった同一国同士は同じcolorKeyに統一（同名異色・二重表示を全時代で構造的に防止！）
@@ -664,7 +790,7 @@
         const subjText = subjectJp && subjectJp !== displayName ? ` / 支配: ${subjectJp}` : "";
         if (!isTouchOnly) {
           layer.bindTooltip(
-            `${displayName}${subLine}<span class="tooltip-sub">${isEthnicOrCultureOnly(rawName,displayName)?"文化・居住域（推定）":"国家・文明"}${subjText}</span>`,
+            `${displayName}${subLine}<span class="tooltip-sub">国家・政権${subjText}</span>`,
             { sticky: true, className: "polity-tooltip" }
           );
         }
@@ -682,7 +808,7 @@
             subjectJp,
             partOf,
             capital,
-            precision: isEthnicOrCultureOnly(rawName,displayName) ? 1 : (currentYear<1886 ? 2 : precision),
+            precision: currentYear<1886 ? 2 : Math.max(2,precision),
             color,
             layers: []
           });
@@ -719,7 +845,7 @@
       return a.displayName.localeCompare(b.displayName, "ja");
     });
 
-    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 国家・部族`;
+    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 件`;
     renderPuppetLayer(currentYear, polityMap, activePuppetFeatures);
     drawCityExceptions(currentYear);
     if (provinceLayer && showProvinces && provinceLayer.bringToFront) provinceLayer.bringToFront();
@@ -742,20 +868,19 @@
           // ルール優先度1：傀儡政権・占領地は必ず宗主国と同じ色！軍閥・共産党は隣接国と違う独立色！
           const color = getAssignedColor(canonicalColorKey(p.patron, year));
           const isSubBorder = p.kind === "puppet";
-          const isCulture = p.kind === "culture" || isEthnicOrCultureOnly(p.en || p.name, p.name);
           return {
             fillColor: color,
-            fillOpacity: isCulture ? Math.max(0.11, fillOpacity * 0.30) : Math.min(0.88, fillOpacity + 0.08),
-            color: isCulture ? "rgba(255, 255, 255, 0.42)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
-            weight: isCulture ? 0.85 : (isSubBorder ? 1.8 : 1.3),
-            dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
+            fillOpacity: Math.min(0.88, fillOpacity + 0.08),
+            color: (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
+            weight: (isSubBorder ? 1.8 : 1.3),
+            dashArray: (isSubBorder ? "5 3" : null)
           };
         },
         onEachFeature: (feat, layer) => {
           const p = feat.properties;
           const color = getAssignedColor(canonicalColorKey(p.patron, year));
           const typeLabel =
-            p.kind === "culture" ? "文化・居住域（推定）" : p.kind === "puppet"
+            p.kind === "culture" ? "初期の政治勢力" : p.kind === "puppet"
               ? `傀儡政権（宗主国: ${p.patronJp}と同色）`
               : p.kind === "warlord"
               ? `実効支配勢力（地方軍閥・独立政権）`
@@ -780,7 +905,7 @@
             subjectJp: p.patronJp,
             partOf: typeLabel,
             capital: p.capital || "",
-            precision: p.kind === "culture" ? 1 : 2,
+            precision: 2,
             color,
             layers: [layer]
           };
@@ -808,11 +933,11 @@
 
     if (puppetLayer.bringToFront) puppetLayer.bringToFront();
     if (provinceLayer && showProvinces && provinceLayer.bringToFront) provinceLayer.bringToFront();
-    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 国家・部族`;
+    polityCountChip.textContent = `表示勢力: ${currentPolities.length} 件`;
   }
 
   // 勢力選択
-  function selectPolity(polity, clickedLayer, flyTo) {
+  function selectPolity(polity, clickedLayer, flyTo, location) {
     if (selectedLayer) {
       if (geoJsonLayer && geoJsonLayer.hasLayer(selectedLayer)) {
         geoJsonLayer.resetStyle(selectedLayer);
@@ -829,6 +954,7 @@
         dashArray: null,
         fillOpacity: Math.min(0.92, fillOpacity + 0.25)
       });
+      if (flyTo && targetLayer.getLatLng) map.flyTo(targetLayer.getLatLng(),6);
       if (targetLayer.bringToFront) targetLayer.bringToFront();
 
       if (flyTo && targetLayer.getBounds) {
@@ -839,8 +965,8 @@
       }
     }
 
-    const isTribal = polity.precision <= 1;
-    detailBadge.textContent = isTribal ? "🏕️ 部族・民族・文化圏" : "👑 国家・帝国";
+    if(polity.theme)return themeDetails(polity,targetLayer,location);
+    detailBadge.textContent = "👑 国家・帝国";
     detailTitle.textContent = polity.displayName;
     detailSub.textContent = polity.jpName ? `原データ表記: ${polity.rawName}` : `歴史地図データ名（英語）`;
 
@@ -854,7 +980,7 @@
     if (polity.partOf && polity.partOf !== polity.rawName) {
       props.push(`文化・民族グループ: ${polity.partOf}`);
     }
-    props.push(isTribal ? "境界: 緩やかな勢力圏" : currentYear<1886 || currentYear>2019 || polity.precision<3 ? "境界: 概略・推定を含む" : "境界: CShapes 基準");
+    props.push(currentYear<1886 || currentYear>2019 || polity.precision<3 ? "境界: 概略・推定を含む" : "境界: CShapes 基準");
 
     props.forEach((text) => {
       const span = document.createElement("span");
@@ -902,7 +1028,7 @@
     polityList.innerHTML = "";
 
     if (filtered.length === 0 && parseYearInput(politySearch.value) === null) {
-      polityList.innerHTML = `<p class="empty-note">見つからなかったよ。国名（日本語・英語）や年号（1945, BC220）で検索できるよ！</p>`;
+      polityList.innerHTML = `<p class="empty-note">見つからなかったよ。名前や年号（1945, BC220）で検索できるよ！</p>`;
       return;
     }
 
@@ -930,7 +1056,7 @@
       btn.type = "button";
       btn.className = "list-item";
       btn.dataset.key = polity.key;
-      const typeMark = polity.precision <= 1 ? "部族圏" : "国家";
+      const typeMark = polity.theme?.tag || "国家";
       btn.innerHTML = `
         <span class="color-dot" style="background:${polity.color}"></span>
         <span class="list-item-name" title="${polity.displayName} (${polity.rawName})">${polity.displayName}</span>
@@ -965,7 +1091,8 @@
         iconSize: [26, 26],
         iconAnchor: [13, 13]
       });
-      const marker = L.marker([ev.lat, ev.lng], { icon }).addTo(eventMarkersLayer);
+      const marker = L.marker([ev.lat, ev.lng], { icon });
+      if(mode==="state")marker.addTo(eventMarkersLayer);
       marker.on("click", () => showEventDetail(ev, false));
 
       const btn = document.createElement("button");
@@ -1008,7 +1135,12 @@
     const myToken = ++fetchToken;
     clearTimeout(debounceTimer);
     loadingPill.classList.add("hidden");
+    if(currentYear!==target&&selectedLayer) {
+      selectedLayer=null;
+      sidePanelEl.classList.add("hidden");
+    }
     currentYear = target;
+    if(mode==="state"&&!selectedLayer)resetDetails();
     yearSlider.value = String(currentYear);
     currentYearBadge.textContent = formatYear(currentYear);
 
@@ -1028,6 +1160,34 @@
     // イベント更新
     renderEventsForYear(currentYear);
 
+    if(mode!=="state"){
+      loadedSourceKey=null;
+      const y=currentYear;
+      if(mode==="faith"||y>1900){
+        renderTheme();
+        return;
+      }
+      // The political dataset changes at 1886. Keep the last nearby cultural map through 1900.
+      const anchor=Math.min(1885,y);
+      const snap=findNearestPreModernSnapshot(anchor);
+      if(!geoJsonCache.has(snap.file)){
+        renderTheme();
+        loadingText.textContent="文化圏を読み込み中…";
+        loadingPill.classList.remove("hidden");
+      }
+      try{
+        const data=await fetchHistoricalBasemap(snap.file);
+        if(myToken===fetchToken)renderTheme(historicalGroups(HistoryMap.historical(data,anchor,snap.year),data));
+      }catch(err){
+        if(myToken!==fetchToken)return;
+        console.warn(err);
+        renderTheme();
+        themeNote.textContent="文化圏の読込に失敗。関連地点のみ表示中。";
+      }finally{
+        if(myToken===fetchToken)loadingPill.classList.add("hidden");
+      }
+      return;
+    }
     // ===== 1886年〜2026年：CShapes 2.0 1年刻みローカル精密データ =====
     if (currentYear >= CSHAPES_START_YEAR && Array.isArray(window.CSHAPES_FEATURES)) {
 
@@ -1208,20 +1368,19 @@
   opacitySlider.addEventListener("input", (e) => {
     fillOpacity = Number(e.target.value) / 100;
     if (geoJsonLayer) {
-      geoJsonLayer.setStyle((feature) => getFeatureStyle(feature));
+      geoJsonLayer.setStyle(mode==="state"?getFeatureStyle:themeStyle);
     }
     if (puppetLayer) {
       puppetLayer.setStyle((feat) => {
         const p = feat.properties;
         const color = getAssignedColor(canonicalColorKey(p.patron, currentYear));
         const isSubBorder = p.kind === "puppet";
-        const isCulture = p.kind === "culture" || isEthnicOrCultureOnly(p.en || p.name, p.name);
         return {
           fillColor: color,
-          fillOpacity: isCulture ? Math.max(0.11, fillOpacity * 0.30) : Math.min(0.88, fillOpacity + 0.08),
-          color: isCulture ? "rgba(255, 255, 255, 0.42)" : (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
-          weight: isCulture ? 0.85 : (isSubBorder ? 1.8 : 1.3),
-          dashArray: isCulture ? "4 4" : (isSubBorder ? "5 3" : null)
+          fillOpacity: Math.min(0.88, fillOpacity + 0.08),
+          color: (isSubBorder ? "rgba(255, 245, 215, 0.9)" : "rgba(255, 245, 215, 0.68)"),
+          weight: (isSubBorder ? 1.8 : 1.3),
+          dashArray: (isSubBorder ? "5 3" : null)
         };
       });
     }
