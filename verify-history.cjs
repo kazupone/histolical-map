@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 global.window = global;
-for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","transition","east-africa","shores","history","polity"]) {
+for (const file of ["data","overrides","wartime","puppets-data","cshapes-data","atlas-data","modern-data","mediterranean","americas","sahel","transition","east-africa","shores","eurasia-fixes","history","polity"]) {
   require("./"+file+".js");
 }
 function contains({type,coordinates},x,y) {

@@ -186,7 +186,13 @@ window.createPolityResolver = function (wartimeEnabled) {
     const workLower = work.toLowerCase();
     if(normalizedNames.has(workLower)){
       const base=normalizeDictEntry(normalizedNames.get(workLower));
-      const finalSuffix=jpSuffix && base.jp.endsWith(jpSuffix) ? "" : jpSuffix;
+      const coreJp=base.jp.replace(/（[^）]*）$/,"");
+      const alreadyHasPolityType=Boolean(jpSuffix) && (
+        base.jp.endsWith(jpSuffix) ||
+        coreJp.endsWith(jpSuffix) ||
+        /(朝|王朝|帝国|王国|共和国|公国|大公国|首長国|連邦|連合|文明|ハン国|スルタン国|カリフ国|可汗国|幕府|政権|諸国|騎士団国)$/.test(coreJp)
+      );
+      const finalSuffix=alreadyHasPolityType ? "" : jpSuffix;
       return {jp:jpPrefix+base.jp+finalSuffix,desc:base.desc};
     }
 
@@ -484,7 +490,7 @@ window.createPolityResolver = function (wartimeEnabled) {
     }
 
     // 案A：インドは元データで南インド空欄の1340〜1520年（4大国補完）と1858〜1885年（英領インド1886接続）のみ独自ポリゴンを表示し、下の重複を除外！
-    if (year >= 1340 && year <= 1520 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya") || lowRaw === "orissa")) return false;
+    if (year >= 1340 && year <= 1520 && (lowRaw.includes("delhi") || lowRaw.includes("bahmani") || lowRaw.includes("vijayan") || lowRaw.includes("bengal") || lowRaw.includes("chola") || lowRaw.includes("pandya") || lowRaw === "orissa" || lowRaw === "ahmadnagar" || lowRaw === "bijapur" || lowRaw === "golkonda" || lowRaw === "golconda" || lowRaw === "berar" || lowRaw === "bidar" || lowRaw === "gondwana")) return false;
     if (year >= 1858 && year <= 1885 && (lowRaw.includes("british india") || lowRaw === "british raj" || lowRaw === "india" || lowRaw === "british east india company" || lowRaw.includes("mughal"))) return false;
 
     // 案A：欧州・北アフリカ・中東は古代〜近世の元データパズルをそのまま活かし、1878〜1885年（1886 CShapes接続）のみ下地重複を除外！

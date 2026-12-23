@@ -299,10 +299,217 @@ window.HistoryMap = (() => {
     if(y>=951)base=eastAfrica(base,y,source);
     if(y>=-509 && y<=-28)base=mediterranean(base,y,source);
     const features=[], seen=new Set();
+    const ef = window.EURASIA_FIXES;
+    const efGeom = (k) => ef && ef.ids[k] != null ? ef.pool[ef.ids[k]] : null;
+    const efStage = ef?.stages?.findLast(s => s.source === source && s.start <= y);
+    const pushEf = (k, name, subj, desc="", cap="") => {
+      const g = efGeom(k);
+      if (g && g.coordinates && g.coordinates.length) features.push(feature(name, g, subj, desc, cap));
+    };
     const europe=y>=1816 && y<=1885;
     const replacements=europe?cuts[source]:null;
-    for(const f of base.features) {
+    for(const rawFeat of base.features) {
+      const f = efStage ? clipRegion(rawFeat, efStage, ef.pool) : rawFeat;
+      if (!f) continue;
       const n=f.properties.NAME;
+      if (n==="Avars" && y>=805) continue;
+      if (source===700 && n==="Uyghurs" && y<744) continue;
+      if (source===900 && n==="Uyghurs" && ef) {
+        pushEf("westUyghur900", "甘州・天山ウイグル（西ウイグル王国）", "Uyghurs", "840年のウイグル可汗国崩壊後、河西回廊・東部天山に移住して定住王国を築いたウイグル勢力。");
+        continue;
+      }
+      if (source===-100 && n==="Saces" && y>-112 && ef) {
+        pushEf("saces_bc100", "サカ（塞族）", "Saces", "中央アジア草原〜セミレチエに活動したイラン系遊牧騎馬民族。");
+        continue;
+      }
+      // === 古代〜近世ユーラシアの年代・境界ズレ補正（Cliopatria・学術歴史地図との整合） ===
+      if (source===-2000 && n==="Hittites" && y<-1650) continue;
+      if (source===-1000 && n==="Hittites" && y>=-900) {
+        features.push(feature("フリギア・新ヒッタイト諸国", f.geometry, "Phrygia", "ヒッタイト帝国崩壊（前1180年頃）後にアナトリア〜北シリアに並立した諸王国。"));
+        continue;
+      }
+      if (source===-400 && n==="Gojoseon" && ef) {
+        pushEf("gojoseon400", "古朝鮮", "Gojoseon", "遼東〜朝鮮半島北部に栄えた古代国家。戦国燕の進出後の境界概略。");
+        continue;
+      }
+      if (source===-400 && n==="Achaemenid Empire" && y>=-404 && y<=-343 && ef) {
+        pushEf("achNoEgypt400", "アケメネス朝ペルシア", "Achaemenid Empire", "前404〜前343年はエジプト（第28〜30王朝）が一時独立を回復していた時期。");
+        pushEf("egypt380", "古代エジプト（第28〜30王朝・自立期）", "Egypt", "前404年にアケメネス朝ペルシアから独立を回復し、前343年の再征服まで続いた最後の現地王朝期。");
+        continue;
+      }
+      if (source===-200 && ["Han","Han Empire","Nan-Yue","Min-Yue"].includes(n) && ef) {
+        if (y>=-204 && !seen.has("han200")) {
+          pushEf("hanPre111_200", "前漢（都：長安）", "Han", "劉邦が建国した初期前漢の領域。嶺南には南越国、福建には閩越が自立していた。");
+          pushEf("nanyue", "南越国", "Nan-Yue", "秦末に趙佗が番禺（広州）を都に建てた嶺南〜ベトナム北部の独立王国（前204〜前111年）。");
+          pushEf("minyue", "閩越", "Min-Yue", "福建を中心に自立していた越系王国（前111年に漢の武帝が平定）。");
+          seen.add("han200");
+        } else if (y<-204 && (n==="Nan-Yue" || n==="Min-Yue")) {
+          continue;
+        } else if (y<-204) {
+          features.push(f);
+        }
+        continue;
+      }
+      if (source===-100 && ["Han","Han Empire","Nan-Yue","Min-Yue","Xiongnu"].includes(n) && ef) {
+        if (!seen.has("han100")) {
+          if (y<=-112) {
+            pushEf("hanPre111_100", "前漢（都：長安）", "Han", "武帝による南越・西域遠征直前の前漢領域。");
+            pushEf("nanyue", "南越国", "Nan-Yue", "嶺南〜ベトナム北部の独立王国（前111年に前漢が平定）。");
+            pushEf("minyue", "閩越", "Min-Yue", "福建周辺の王国（前111年に前漢が平定）。");
+            const xg = base.features.find(x=>x.properties.NAME==="Xiongnu");
+            if (xg) features.push(xg);
+          } else {
+            pushEf("hanPost111_100", "前漢（都：長安）", "Han", "武帝の遠征により河西回廊・西域（タリム盆地）・嶺南（旧南越）・楽浪郡まで拡大した版図概略。");
+            pushEf("xiongnuPost111_100", "匈奴（きょうど）", "Xiongnu", "前漢の河西回廊進出後にモンゴル高原を中心に抗争を続けた遊牧帝国。");
+          }
+          seen.add("han100");
+        }
+        continue;
+      }
+      if (source===-100 && n==="Mauryan Empire" && ef) {
+        pushEf("shunga100", y>=-72?"カーンヴァ朝（マガダ）":"シュンガ朝（マガダ）", "Shunga", "前185年のマウリヤ朝滅亡後、ガンジス川流域を支配した王朝。");
+        pushEf("satavahana_bc100", "サータヴァーハナ朝（インド）", "Satavahanihara", "デカン高原を中心に繁栄し東西海上交易を担った王朝。");
+        continue;
+      }
+      if (source===-100 && n==="Kushan Empire" && ef) {
+        pushEf("yuezhi_bc100", "大月氏・バクトリア（トハリスタン）", "Yuezhi", "匈奴に追われて中央アジア・バクトリアへ南下した大月氏（クシャーナ朝成立前）。");
+        pushEf("indogreek_bc100", "インド・グリーク朝", "Indo-Greek", "メナンドロス1世（ミリンダ王）らギリシア系諸王がガンダーラ〜パンジャーブを支配した王国。");
+        continue;
+      }
+      if ((source===-1 || source===100 || source===200) && (n==="Han" || n==="Han Empire") && ef) {
+        const tag = source===-1 ? "bc1" : String(source);
+        pushEf(`han_${tag}`, "Han", "Han", "西域都護府（タリム盆地・河西回廊）を含む漢王朝の勢力圏概略。");
+        continue;
+      }
+      if ((source===100 || source===200) && ["Kushan Empire","Saka Kingdom","Suren Kingdom","Magadha"].includes(n) && ef) {
+        const tag = String(source);
+        if (!seen.has("kushan_"+tag)) {
+          pushEf(`kushan_${tag}`, "クシャーナ朝", "Kushan Empire", "バクトリアからガンダーラ・北インドまで広がり、カニシカ王のもとで仏教文化と中継貿易が栄えた大帝国。");
+          pushEf(`wkshatrapa_${tag}`, "西クシャトラパ（サカ王朝）", "Saka", "西インド（グジャラート・マールワー）を支配したサカ系王朝。");
+          pushEf(`suren_${tag}`, "インド・パルティア王国（スレン朝）", "Suren Kingdom", "イラン東部〜インダス下流周辺の勢力圏。");
+          pushEf(`magadha_${tag}`, "マガダ地方諸王朝", "Magadha", "ガンジス川中流域の諸政権。");
+          seen.add("kushan_"+tag);
+        }
+        continue;
+      }
+      if (source===700 && ["Umayyad Caliphate","Sasanian Empire","Hejaz"].includes(n) && ef) {
+        if (!seen.has("caliph700")) {
+          if (y<711) {
+            features.push(feature("西ゴート王国（推定）", regions.iberia, "Visigothic Kingdom", "711年以前。イベリア半島の西ゴート王国領。"));
+            pushEf("caliph700_noIberia", y<661?"正統カリフ（イスラーム帝国）":"ウマイヤ朝", y<661?"Rashidun":"Umayyad Caliphate",
+              y<661?"アラビア半島からシリア・エジプト・イラク・イラン高原へ拡大した正統カリフ時代の概略。":"ダマスクスを都にアラビア・イランから北アフリカまで広がったイスラーム世界帝国。");
+          } else {
+            pushEf("caliph700_full", "ウマイヤ朝", "Umayyad Caliphate", "711年のイベリア半島進出から中央アジア・インダス西岸まで広がったウマイヤ朝最大版図の概略。");
+          }
+          seen.add("caliph700");
+        }
+        continue;
+      }
+      if (source===700 && n==="Karluks" && ef) {
+        pushEf("karluks700", "カルルク", "Karluks", "アルタイ山脈〜セミレチエ周辺で活動したテュルク系遊牧勢力。");
+        continue;
+      }
+      if ((source===800 || source===900) && n==="Khazars" && ef) {
+        pushEf(`khazars${source}`, "ハザール可汗国", "Khazars", "ヴォルガ下流〜北カフカスを中心に東西交易で栄えた遊牧国家。");
+        continue;
+      }
+      if (source===700 && n==="Koguryo" && y>=669 && ef) {
+        if (y>=698) pushEf("balhae700", "渤海（ぼっかい）", "Balhae", "698年に大祚栄が建国し「海東の盛国」と呼ばれた満州東部〜沿海州・朝鮮北部の王国。");
+        continue;
+      }
+      if (source===800 && ["Uyghurs","Parhae"].includes(n) && ef) {
+        if (!seen.has("steppe800")) {
+          if (y<=840) pushEf("uyghur800", "回鶻（ウイグル可汗国）", "Uyghurs", "744年に突厥を滅ぼしてモンゴル高原を支配し、唐を支えた遊牧帝国（840年崩壊）。");
+          pushEf("balhae800", "渤海（ぼっかい）", "Balhae", "唐や日本（渤海使）と活発に交流した「海東の盛国」（698〜926年）。");
+          seen.add("steppe800");
+        }
+        continue;
+      }
+      if (source===1000 && n==="Pratiharas" && ef) {
+        pushEf("pratiharas1000", "プラティーハーラ朝（ラージプート）", "Pratiharas", "北インドのカナウジを中心に栄えたラージプート系王朝。");
+        continue;
+      }
+      if (source===1200 && n==="Mongol Empire" && ef) {
+        pushEf("mongol1200", y<1206?"モンゴル高原諸部（統一前夜）":"モンゴル帝国", "Mongol Empire",
+          y<1206?"1206年のチンギス・ハン即位直前、モンゴル高原でケレイト・ナイマン・モンゴル部などが抗争していた時期。":"1206年にチンギス・ハンがモンゴル高原を統一して建国した遊牧大帝国。");
+        continue;
+      }
+      if (source===1200 && n==="Kara Khitai Khaganate" && ef) {
+        pushEf("karakhitai1200", "西遼（カラ・キタイ）", "Kara Khitai", "遼の皇族・耶律大石が中央アジアに建国した帝国（1124〜1218年）。");
+        continue;
+      }
+      if (source===1200 && n==="Buwayhid Emirates") {
+        features.push(feature(y<1194?"セルジューク朝（イラン・イラク諸政権）":"ホラズム・シャー朝", f.geometry, y<1194?"WE_Seljuk":"Khwarazm",
+          y<1194?"大セルジューク朝分裂後のイラン・イラク諸政権とアッバース朝カリフ領の概略。":"セルジューク朝を滅ぼしてイラン・中央アジアに広がった大帝国（モンゴル侵攻直前）。"));
+        continue;
+      }
+      if (source===1200 && n==="Fatimid Caliphate" && y>=1171) {
+        features.push(feature("アイユーブ朝", f.geometry, "Ayyubid", "1171年にサラーフ・アッディーン（サラディン）がファーティマ朝を廃して建国し、エジプト・シリア・ヒジャーズを統治した王朝。"));
+        continue;
+      }
+      if (source===1200 && n==="Sultanate of Delhi" && y<1206) {
+        features.push(feature("ゴール朝", f.geometry, "Ghurid", "アフガニスタンから北インドへ進出し、1206年のデリー・スルタン朝成立の母体となったイスラーム王朝。"));
+        continue;
+      }
+      if ((source===1279 || source===1300) && n==="Ilkhanate" && y<1256) {
+        features.push(feature("モンゴル帝国（西方遠征・総督統治期）", f.geometry, "Mongol Empire", "フレグによるイルハン国成立（1256年）以前のモンゴル帝国イラン・西アジア支配域。"));
+        continue;
+      }
+      if (source===1400 && (n==="Ottoman Empire" || n==="Byzantine Empire") && ef) {
+        if (!seen.has("byzOtt1400")) {
+          if (y<1453) {
+            pushEf("byz1400", "東ローマ帝国（ビザンツ帝国）", "Byzantine Empire", "1453年の陥落までコンスタンティノープルとペロポネソス半島などを保持した末期の東ローマ帝国。");
+            pushEf("ott1400", "オスマン帝国", "Ottoman Empire", "バルカン半島とアナトリア西部へ拡大中のオスマン帝国（コンスタンティノープル攻略前）。");
+          } else {
+            features.push(feature("オスマン帝国", f.geometry, "Ottoman Empire"));
+          }
+          seen.add("byzOtt1400");
+        }
+        continue;
+      }
+      if (source===1400 && n==="Seljuk Caliphate") {
+        features.push(feature("アナトリア諸侯国（カラマン侯国など）", f.geometry, "Karaman", "ルーム・セルジューク朝崩壊後に中央アナトリアで自立しオスマン帝国・ティムール朝と渡り合ったベイリク（君侯国）。"));
+        continue;
+      }
+      if (source===1400 && n==="Blue Horde" && ef) {
+        pushEf("moscow1400", "モスクワ大公国", "Russia", "ドミトリー・ドンスコイ以降キプチャク・ハン国からの自立を進めた北東ルーシの中心国家。");
+        pushEf("blueHorde1400", "キプチャク・ハン国（ジョチ・ウルス）", "Golden Horde", "ヴォルガ川下流サライを都にステップとルーシ諸公国に宗主権を及ぼしたモンゴル系ハン国。");
+        continue;
+      }
+      if ((source===1492 || source===1500) && n==="Chagatai Khanate" && ef) {
+        pushEf(`chagatai_${source}`, "チャガタイ・ハン国（モグーリスタン）", "Chagatai Khanate", "中央アジア東部（天山・タリム盆地周辺）に存続した後期チャガタイ系ハン国。");
+        continue;
+      }
+      if (source===1500 && (n==="Ottoman Empire" || n==="Mamluke Sultanate") && y>=1517 && ef) {
+        if (!seen.has("ott1517")) {
+          pushEf("ott1517_1500", "オスマン帝国", "Ottoman Empire", "1517年にセリム1世がマムルーク朝を滅ぼし、エジプト・シリア・聖地メッカ/メディナの保護権を獲得した大帝国。");
+          seen.add("ott1517");
+        }
+        continue;
+      }
+      if (source===1500 && n==="Emirate of the White Sheep Turks" && y>=1501) {
+        features.push(feature("サファヴィー朝ペルシア", f.geometry, "Iran", "1501年にイスマーイール1世が白羊朝を破って建国し十二イマーム派シーア派を国教としたイラン王朝。"));
+        continue;
+      }
+      if ([1600,1650,1700,1715].includes(source) && n==="Khiva Khanate" && ef) {
+        if (!seen.has("uzbek_"+source)) {
+          pushEf(`khiva_${source}`, "ヒヴァ・ハン国", "Khiva", "ホラズム地方（アム川下流）を中心に栄えたウズベク系ハン国。");
+          pushEf(`bukhara_${source}`, "ブハラ・ハン国", "Bukhara", "サマルカンド・ブハラ（マー・ワラー・アンナフル）を中心にシャイバーニー朝・ジャーン朝が統治した中央アジアの主要ハン国。");
+          seen.add("uzbek_"+source);
+        }
+        continue;
+      }
+      if ((source===1800 || source===1815) && n==="Russian Empire" && y<1858 && ef) {
+        if (!seen.has("rusAmur_"+source)) {
+          if (europe && source===1815) {
+            pushEf("russiaAsiaNoAmur_1815", "Russian Empire", "Russia", "1858年アイグン条約・1860年北京条約以前（外満州・沿海州は清帝国領）。");
+          } else {
+            pushEf(`russiaNoAmur_${source}`, "ロシア帝国", "Russia", "1858年アイグン条約・1860年北京条約以前（外満州・沿海州は清帝国領、アラスカはロシア領）。");
+          }
+          seen.add("rusAmur_"+source);
+        }
+        continue;
+      }
       // 四帝統治の管区名を未訳の別国家として扱わない。395年以前は東西も一括表示。
       if((source===300 && n?.startsWith("Rome (")) ||
          (source===400 && y<395 && (n==="Western Roman Empire" || n==="Eastern Roman Empire"))){
@@ -386,7 +593,13 @@ window.HistoryMap = (() => {
         continue;
       }
       if(replacements && Object.hasOwn(replacements,n)){
-        if(!seen.has(n) && replacements[n]) features.push({...f,geometry:replacements[n]});
+        if(!seen.has(n) && replacements[n]) {
+          if (source===1880 && n==="Russian Empire" && ef) {
+            pushEf(y<1860?"russiaAsia_peak":y<1864?"russiaAsia_1860":"russiaAsia_1885", "Russian Empire", "Russia");
+          } else {
+            features.push({...f,geometry:replacements[n]});
+          }
+        }
         seen.add(n);
         continue;
       }
@@ -399,6 +612,13 @@ window.HistoryMap = (() => {
         continue;
       }
       features.push(f);
+    }
+    if ((source===1279 || source===1300) && ef) {
+      pushEf("korea1279", y<1356?"高麗（元朝服属期）":"高麗", "Korea",
+        y<1356?"モンゴル侵攻後に元の駙馬国（従属国）として王権と領土を維持していた時期の高麗。":"恭愍王の反元政策により元朝の干渉から自立を回復した高麗末期。");
+    } else if (source===1400 && ef) {
+      pushEf("korea1400", y<1392?"高麗":"朝鮮王朝（李氏朝鮮）", "Korea",
+        y<1392?"高麗王朝末期。":"1392年に李成桂が建国し漢陽（ソウル）を都とした朝鮮半島の統一王朝。");
     }
     if(europe && y<=1860) features.push(feature(y<1860?"トスカーナ大公国":"サルデーニャ王国",regions.tuscany,y<1860?"Tuscany":"Piedmont","トスカーナの範囲は近接年代の地図に基づく概略。"));
     if(europe) for(const [from,to,n,cap,g] of eu){

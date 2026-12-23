@@ -43,7 +43,58 @@ Object.assign(window.POLITY_JP_DICT,{
   "Koreans":"朝鮮半島の人々","Tibetans":"チベット人","Tibeto-Burmanese":"チベット・ビルマ語系民族",
   "Vedic Aryans":"ヴェーダ時代のアーリヤ人","Norsemen":"ノース人","Dacians":"ダキア人",
   "Prussians":"古プロイセン人","Proto-Slavs":"原スラヴ人","Arameans":"アラム人","Kushites":"クシュ人",
-  "Papuan":"パプア人","Papuans":"パプア人"
+  "Protectorate of Bechuanaland":"ベチュアナランド保護領",
+  "Papuan":"パプア人","Papuans":"パプア人",
+  "Magyars":"マジャル（ハンガリー建国期）",
+  // ===== 動画・学術地図照合で復元した歴史国家・王朝・表記ゆれ辞書 =====
+  "Empire of Alexander": { jp: "マケドニア王国（アレクサンドロス大王の帝国）", desc: "東方遠征でエジプト・ペルシアからインダス川流域まで広がった勢力圏。拡大期は遠征後の輪郭を使った概略で、同盟地域も含む。" },
+  "Castille":"カスティーリャ王国","Castilla":"カスティーリャ王国","Crown of Castile":"カスティーリャ王国",
+  "Aragón":"アラゴン連合王国","Crown of Aragon":"アラゴン連合王国",
+  "Granada":"グラナダ王国（ナスル朝）","Emirate of Granada":"グラナダ王国（ナスル朝）",
+  "León":"レオン王国","Asturias":"アストゥリアス王国","Burgandy":"ブルゴーニュ王国",
+  "English territory":"イングランド王国","Teutonic Knights":"ドイツ騎士団国","Great Moravia":"大モラヴィア王国",
+  "Kyivan Rus":"キエフ大公国（キエフ・ルーシ）","Rus' Khaganate":"ルーシ・カガン国","Pskov":"プスコフ共和国",
+  "Pomerania":"ポメラニア公国","Florence":"フィレンツェ公国（トスカーナ）","Trebizond":"トレビゾンド帝国",
+  "Raška":"セルビア王国（ラシュカ）","Corsica":"コルシカ","Suebi":"スエビ王国",
+  "Wessex":"ウェセックス王国","Mercia":"マーシア王国","Northumbria":"ノーサンブリア王国",
+  "Kent":"ケント王国","Cantia":"ケント王国","Essex":"エセックス王国",
+  "Avars":"アヴァール可汗国","Danube Bulgars":"第1次ブルガリア帝国","Volga Bulgars":"ヴォルガ・ブルガール",
+  "Etrurians":"エトルリア（都市国家連盟）","Colchis":"コルキス王国","Bithynia":"ビテュニア王国",
+  "Cappadocia":"カッパドキア王国","Dardania":"ダルダニア王国",
+  "Scythians":"スキタイ","Sarmates":"サルマタイ","Saces":"サカ（塞族）","Cimerians":"キンメリア",
+  "Ruanruan":"柔然（じゅうぜん）","Uyghurs":"回鶻（ウイグル可汗国）","Western Gokturk Khaganate":"西突厥",
+  "Kara Khitai Khaganate":"西遼（カラ・キタイ）","Karkhanids":"カラハン朝","Karluks":"カルルク",
+  "Kimek-Kipchak khaganate":"キメク＝キプチャク可汗国","Cuman Khanates":"キプチャク（クマン＝キプチャク連合）",
+  "Peshemegs":"ペチェネグ","Oghuz":"オグズ","Yueban":"悦般（えつばん）",
+  "Blue Horde":"キプチャク・ハン国（青帳ハン国）","White Horde":"白帳ハン国（ジョチ・ウルス東方）",
+  "Nogai Horde":"ノガイ・オルダ","Timurid Emirates":"ティムール朝",
+  "Buwayhid Emirates":"ブワイフ朝","Saffarids":"サッファール朝","Atropatene":"メディア・アトロパテネ王国",
+  "Beylik of Aydin":"アイディン侯国","Shirvan":"シルヴァン・シャー朝","Syunik":"シュニク王国","Kakheti-Hereti":"カヘティ＝ヘレティ王国",
+  "Saba":"サバ王国","Qataban":"カタバン王国","Maan":"ミナ王国（マアン）","Hejaz":"ヒジャーズ","Mazun":"マズーン（オマーン）",
+  "Numidia":"ヌミディア王国","Kingdom of Syphax":"ヌミディア王国（シュファクス領）","Kingdom of Gala":"ヌミディア王国（マシニッサ領）",
+  "Merinides":"マリーン朝モロッコ","Abdelouadides":"ザイヤーン朝（トレムセン）",
+  "Nobatia":"ノバティア王国（ヌビア）","Damot":"ダモト王国","Shoa":"ショア・スルタン国","Awsa":"アウサ・スルタン国",
+  "Takrur":"タクルール王国","Tekrur":"タクルール王国","Air":"アイル・スルタン国","Hausa States":"ハウサ都市国家群",
+  "Mwenemutapa":"モノモタパ王国","Ndongo":"ンドンゴ王国","Ndebele":"ンデベレ王国","Lozi":"ロズィ王国","Kazembe":"カゼンベ王国",
+  "Silia":"統一新羅","Parhae":"渤海（ぼっかい）","Nan-Yue":"南越国","Min-Yue":"閩越",
+  "Kanauj":"ヴァルダナ朝（カナウジ）","Shaskanka":"ガウダ王国（ベンガル）","Kamarupa":"カーマルーパ王国",
+  "Avanti":"アヴァンティ国（十六大国）","Kosala":"コーサラ国（十六大国）","Vatsa":"ヴァツァ国（十六大国）",
+  "Kuru":"クル国（十六大国）","Pancala":"パンチャーラ国（十六大国）","Surasena":"シューラセーナ国（十六大国）",
+  "Gandhāra":"ガンダーラ国（十六大国）","Kasi":"カーシー国（十六大国）","Malla":"マッラ国（十六大国）",
+  "Kadambas":"カダンバ朝","Western Gangas":"西ガンガ朝","Vallabhi":"マイトラカ朝（ヴァラビー）",
+  "Hindu Shahis":"ヒンドゥー・シャーヒー朝","Senas":"セーナ朝","Chandellas":"チャンデーラ朝",
+  "Paramas":"パラマーラ朝","Solankis":"チャウルキヤ朝（ソーランキー朝）","Klachuris":"カラチュリ朝",
+  "Vengi":"東チャールキヤ朝（ヴェンギー）","Somvamsis":"ソーマヴァンシー朝",
+  "Golkonda":"ゴールコンダ王国","Golconda":"ゴールコンダ王国","Bijapur":"ビジャープル王国",
+  "Berar":"ベラール王国","Bidar":"ビーダル王国","Gujarat":"グジャラート・スルタン国",
+  "Sind":"シンド","Sindh":"シンド","Multan":"ムルターン","Lahore":"シク連合（ラホール）",
+  "Mysore":"マイソール王国","Nizam's Dominions":"ニザーム藩王国（ハイダラーバード）","Carnatic":"カルナータカ太守領",
+  "Bahawalpur":"バハーワルプル藩王国","Arakan (Indian princely state)":"アラカン王国",
+  "Saylan":"セイロン（コーッテ・カンディ王国）","Lambakannas":"アヌラーダプラ王国（スリランカ）",
+  "Sukhothai":"スコータイ朝","Bagan":"パガン朝（ビルマ）","Pegu":"ペグー王朝（ハンサーワディー）",
+  "Dvaravati":"ドヴァーラヴァティー王国","Lavo":"ラヴォー王国","Haripunjaya":"ハリプンチャイ王国","Harapunchai":"ハリプンチャイ王国",
+  "Rupert's Land":"ルパート・ランド（英ハドソン湾会社領）","Northern Territory (UK)":"イギリス領オーストラリア北部準州",
+  "Maya chiefdoms and states":"マヤ都市国家群","Muisca":"ムイスカ連邦","Zapotec":"サポテカ王国","Mixtecs":"ミシュテカ都市国家群"
 });
 
 window.YEARLY_NAME_RULES = [
@@ -88,10 +139,35 @@ window.YEARLY_NAME_RULES = [
     ]
   },
   {
-    match: ["Korea", "Joseon", "Choson", "Kingdom of Joseon", "Korean Empire"],
+    match: ["Korea", "Goryeo", "Koryo", "Joseon", "Choson", "Kingdom of Joseon", "Korean Empire"],
     ranges: [
+      { from: 918,  to: 1391, jp: "高麗", desc: "王建が建国し朝鮮半島を再統一した王朝。金属活字や高麗青磁、八万大蔵経などの文化が栄えた。" },
       { from: 1392, to: 1896, jp: "朝鮮王朝（李氏朝鮮）", desc: "李成桂が建国し約500年続いた朝鮮半島の王朝。ハングル創製や儒教文化が花開いた。" },
       { from: 1897, to: 1909, jp: "大韓帝国", desc: "日清戦争後に高宗が国号を改めた帝国。1910年の韓国併合により大日本帝国へ編入された。" }
+    ]
+  },
+  {
+    match: ["Vietnam, Democratic Republic of", "Democratic Republic of Vietnam", "Socialist Republic of Vietnam"],
+    ranges: [
+      { from: 1945, to: 1975, jp: "北ベトナム（ベトナム民主共和国）", desc: "ホー・チ・ミンが建国した北ベトナム政権。ベトナム戦争を経て1975年サイゴン陥落・南北統一を達成。" },
+      { from: 1976, to: 2026, jp: "ベトナム（ベトナム社会主義共和国）", desc: "1976年に南北ベトナムが正式統一して成立した現代ベトナム国家。ドイモイ政策で経済成長を遂げた。" }
+    ]
+  },
+  {
+    match: ["Bulgar Khanate", "Bulgarian Empire", "First Bulgarian Empire", "Second Bulgarian Empire"],
+    ranges: [
+      { from: 680,  to: 1018, jp: "第1次ブルガリア帝国", desc: "バルカン半島に建国され東ローマ帝国と覇を競った大国。キリル文字とスラヴ正教文化の中心となった。" },
+      { from: 1185, to: 1396, jp: "第2次ブルガリア帝国", desc: "アセン兄弟の蜂起により東ローマから再独立したバルカン半島の帝国。" }
+    ]
+  },
+  {
+    match: ["Magadha"],
+    ranges: [
+      { from: -600, to: -414, jp: "マガダ国（十六大国）", desc: "ガンジス川中下流域に栄えた古代インド十六大国の最有力国。釈迦・マハーヴィーラが活動した。" },
+      { from: -413, to: -322, jp: "マガダ国（ナンダ朝）", desc: "ガンジス川流域を統一した強大な王朝。アレクサンドロス大王の東征軍も進軍を断念した。" },
+      { from: -321, to: -185, jp: "マウリヤ朝（マガダ国）", desc: "チャンドラグプタが建国しアショーカ王のもとでインド大半を統一した古代最大帝国。" },
+      { from: -184, to: -73,  jp: "シュンガ朝（マガダ）", desc: "マウリヤ朝滅亡後にガンジス川流域を支配したバラモン系王朝。" },
+      { from: -72,  to: 319,  jp: "マガダ地方諸王朝（カーンヴァ朝〜後マウリヤ期）", desc: "グプタ朝成立以前、ガンジス川中流域を治めた諸政権。" }
     ]
   },
   {
@@ -142,12 +218,14 @@ window.YEARLY_NAME_RULES = [
       { from: 1922,  to: 2026,  jp: "エジプト", desc: "イギリスから独立し、アラブ世界の中心国として現代に至る。" }
     ]
   },
-  // ===== メソポタミア（ウル第3王朝・バビロン第1王朝・新バビロニア） =====
+  // ===== メソポタミア（シュメール → アッカド → ウル第3王朝 → バビロン第1王朝 → 新バビロニア） =====
   {
     match: ["Ur"],
     ranges: [
-      { from: -3100, to: -2113, jp: "ウル（シュメール都市国家）", desc: "メソポタミア南部の代表的なシュメール都市国家。" },
-      { from: -2112, to: -2000, jp: "ウル第3王朝（シュメール人）", desc: "アッカド滅亡後にシュメール人が再興し、最古級の成文法「ウル・ナンム法典」を制定した王朝。" }
+      { from: -3100, to: -2335, jp: "ウル（シュメール都市国家）", desc: "メソポタミア南部の代表的なシュメール都市国家。" },
+      { from: -2334, to: -2154, jp: "アッカド帝国", desc: "サルゴン王がメソポタミアを史上初めて統一したセム系帝国。" },
+      { from: -2153, to: -2000, jp: "ウル第3王朝（シュメール人）", desc: "アッカド滅亡後にシュメール人が再興し、最古級の成文法「ウル・ナンム法典」を制定した王朝。" },
+      { from: -1999, to: -1595, jp: "バビロン第1王朝（古バビロニア）", desc: "アムル人が建国し、ハンムラビ王がメソポタミアを統一して「ハンムラビ法典」を制定した王朝。" }
     ]
   },
   {
@@ -165,18 +243,22 @@ window.YEARLY_NAME_RULES = [
       { from: -550, to: -330, jp: "アケメネス朝ペルシア", desc: "BC525年にオリエントを再統一した大帝国。「王の道」と異民族に寛容な統治で知られる。" },
       { from: -247, to: 224,  jp: "パルティア（アルサケス朝）", desc: "セレウコス朝シリアから独立したイラン系騎馬帝国。ローマと漢の中継貿易で繁栄。" },
       { from: 225,  to: 651,  jp: "ササン朝ペルシア", desc: "ゾロアスター教を国教とし、ローマ・ビザンツ帝国と互角に渡り合った強国。" },
-      { from: 1501, to: 1736, jp: "サファヴィー朝ペルシア", desc: "イスラーム・シーア派を国教とし、「世界の半分」と称された都イスファハーンが栄えた。" },
+      { from: 1501, to: 1735, jp: "サファヴィー朝ペルシア", desc: "イスラーム・シーア派を国教とし、「世界の半分」と称された都イスファハーンが栄えた。" },
+      { from: 1736, to: 1749, jp: "アフシャール朝ペルシア", desc: "ナーディル・シャーがサファヴィー朝に代わって建国し、デリーまで遠征したイランの軍事帝国。" },
+      { from: 1750, to: 1795, jp: "ザンド朝ペルシア", desc: "カリーム・ハーンがシーラーズを都にイラン南部・西部を安定させた王朝。" },
       { from: 1796, to: 1925, jp: "ガージャール朝ペルシア", desc: "19世紀に英露のグレート・ゲームに翻弄されつつ存続したイランの王朝。" },
       { from: 1926, to: 1978, jp: "パフラヴィー朝イラン", desc: "近代化・世俗化を進めたイランの王朝。1979年のイラン革命で崩壊。" },
       { from: 1979, to: 2026, jp: "イラン・イスラム共和国", desc: "1979年のイラン革命により成立したイスラーム共和制国家。" }
     ]
   },
-  // ===== イスラエル（古代の北イスラエル王国 vs 現代イスラエル） =====
+  // ===== イスラエル / カナン（カナン都市国家 → ヘブライ王国 → 北イスラエル王国 → 現代イスラエル） =====
   {
-    match: ["Israel", "Kingdom of Israel"],
+    match: ["Israel", "Kingdom of Israel", "Hebrew", "Hebrews", "Kingdom of David and Solomon"],
     ranges: [
-      { from: -1100, to: -720, jp: "北イスラエル王国", desc: "ソロモン王死後に南北分裂したヘブライ王国の北側。BC722年にアッシリアに滅ぼされた。" },
-      { from: 1948,  to: 2026, jp: "イスラエル", desc: "1948年に建国宣言された中東の国家。" }
+      { from: -2000, to: -1051, jp: "カナン都市国家群", desc: "エジプト新王国やヒッタイトの勢力圏が交錯した東地中海沿岸の都市国家群。" },
+      { from: -1050, to: -931,  jp: "ヘブライ王国（ダビデ・ソロモン王）", desc: "サウル・ダビデ・ソロモン王のもとでエルサレムを都に栄えた統一イスラエル王国。" },
+      { from: -930,  to: -720,  jp: "北イスラエル王国・南ユダ王国", desc: "ソロモン王死後に南北分裂したヘブライ人の王国。北はBC722年アッシリアに滅ぼされた。" },
+      { from: 1948,  to: 2026,  jp: "イスラエル", desc: "1948年に建国宣言された中東の国家。" }
     ]
   },
   // ===== チベット（吐蕃 618〜842 → 分裂期 → ガンデンポタン政権 → 清保護領 → 事実上独立） =====
@@ -271,6 +353,9 @@ window.TERRITORY_REASSIGN_RULES = [
     ["Jamaica",1880,1961,"イギリス領ジャマイカ","United Kingdom"],
     ["Trinidad and Tobago",1880,1961,"トリニダード・トバゴ（英領）","United Kingdom"],
     ["Barbados",1880,1966,"イギリス領バルバドス","United Kingdom"],
+    ["Bulgar Khanate",1019,1184,"ビザンツ帝国（東ローマ）","Byzantine Empire"],
+    ["Egypt",1517,1804,"オスマン帝国領エジプト","Ottoman Empire"],
+    ["Egypt",1805,1881,"エジプト（ムハンマド・アリー朝）","Egypt"],
     ["Egypt",1882,1914,"エジプト副王領（イギリス占領下）","United Kingdom"],
     ["Cape Colony",1880,1909,"ケープ植民地（英領）","United Kingdom"],
     ["Natal",1880,1909,"ナタール植民地（英領）","United Kingdom"],
